@@ -905,7 +905,7 @@ function collectFlashcards(page, body, resolver) {
   return cards;
 }
 
-const DEMO_NAMES = new Set(["sup", "epsilon-n", "nested-intervals", "epsilon-delta", "bisection", "uniform", "secant", "mvt", "row-reduction", "solution-count", "vector-sum", "parametric-line", "reach-target", "rows-columns", "dependence", "basis-coordinates", "matrix-product", "inverse-steps", "linear-map", "zn-table", "complex-multiply", "complex-roots", "unit-circle", "radian", "tangent", "compound", "e-slope", "inverse-mirror", "transform", "function-machine"]);
+const DEMO_NAMES = new Set(["sup", "epsilon-n", "nested-intervals", "epsilon-delta", "bisection", "uniform", "secant", "mvt", "row-reduction", "solution-count", "vector-sum", "parametric-line", "reach-target", "rows-columns", "dependence", "basis-coordinates", "matrix-product", "inverse-steps", "linear-map", "zn-table", "complex-multiply", "complex-roots", "landing-target", "compose-maps", "cramer-areas", "residue-spiral", "unit-circle", "radian", "tangent", "compound", "e-slope", "inverse-mirror", "transform", "function-machine"]);
 
 function renderDemo(name) {
   if (!DEMO_NAMES.has(name)) throw new Error(`Unknown infi-demo "${name}"`);
