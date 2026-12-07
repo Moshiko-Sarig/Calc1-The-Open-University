@@ -3289,6 +3289,313 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Linear algebra in motion: the pictures behind the "view from the video" parts
+  // ---------------------------------------------------------------------------
+
+  const times2 = (A, B) => A.map((row) => [0, 1].map((j) => row[0] * B[0][j] + row[1] * B[1][j]));
+  const apply2 = (A, [x, y]) => [A[0][0] * x + A[0][1] * y, A[1][0] * x + A[1][1] * y];
+  const det2 = (A) => A[0][0] * A[1][1] - A[0][1] * A[1][0];
+  // The motion that starts with the page at rest (t = 0) and ends at A (t = 1).
+  const toward = (A, t) => A.map((row, i) => row.map((v, j) => (1 - t) * (i === j ? 1 : 0) + t * v));
+  const pairText = ([x, y]) => `(${fmt(x)}, ${fmt(y)})`;
+  const percent = (v) => `${Math.round(v * 100)}%`;
+
+  // The squared page after the matrix A has moved it.
+  function drawPage(plot, A, size) {
+    for (let k = -size; k <= size; k += 1) {
+      for (const [from, to] of [[[k, -size], [k, size]], [[-size, k], [size, k]]]) {
+        const [p, q] = [apply2(A, from), apply2(A, to)];
+        plot.line(p[0], p[1], q[0], q[1], { cls: "pc-gray", width: k === 0 ? 1.6 : 1, dash: k === 0 ? null : "3 4" });
+      }
+    }
+  }
+
+  // The parallelogram of the arrows p and q, filled and outlined.
+  function drawParallelogram(plot, p, q) {
+    const corners = [[0, 0], p, [p[0] + q[0], p[1] + q[1]], q];
+    plot.bands.append(s("polygon", { points: corners.map(([x, y]) => `${plot.X(x)},${plot.Y(y)}`).join(" "), class: "demo-band band-green" }));
+    corners.forEach(([x, y], i) => {
+      const [u, v] = corners[(i + 1) % 4];
+      plot.line(x, y, u, v, { cls: "pc-green", width: 1.6 });
+    });
+  }
+
+  function drawArrow(plot, [x, y], cls, name) {
+    plot.line(0, 0, x, y, { cls, width: 3 });
+    plot.dot(x, y, { cls });
+    plot.text(x, y, name, { cls: `${cls}-text`, dy: -0.5 });
+  }
+
+  // Chapter 1: a system asks which point lands on the target. The determinant of
+  // the first machine stays positive on the way, so its page is never squashed.
+  DEMOS["landing-target"] = (fig) => {
+    const ui = frame(fig, "מי נוחת על המטרה?");
+    const plot = new Plot(ui.plotHost, { view: { xmin: -6.5, xmax: 6.5, ymin: -6.5, ymax: 6.5 }, rows: 18, square: true });
+    const WHOLE = { A: [[1, -1], [1, 1]], out: "(x − y, x + y)" };
+    const FLAT = { A: [[1, 1], [2, 2]], out: "(x + y, 2x + 2y)" };
+    const CASES = [
+      { label: "הדף נשאר שלם", ...WHOLE, target: [1, 5], answer: [[3, 2], [3, 2]] },
+      { label: "נמעך, והמטרה על הישר", ...FLAT, target: [2, 4], answer: [[-6, 8], [8, -6]] },
+      { label: "נמעך, והמטרה מחוץ לישר", ...FLAT, target: [2, 1], answer: null }
+    ];
+    const state = { index: 0, x: 1, y: 0, t: 1, shown: false };
+    let found = new Map();
+    const current = () => CASES[state.index];
+    const sliders = {};
+    for (const key of ["x", "y"]) {
+      sliders[key] = slider({ label: `\\(${key}\\) של הנקודה שנכנסת`, min: -3, max: 3, step: 1, value: state[key], onInput: (v) => { state[key] = v; update(); } });
+    }
+    const motion = slider({ label: "התנועה", min: 0, max: 1, step: 0.05, value: 1, format: percent, onInput: (v) => { run.stop(); state.t = v; update(); } });
+    ui.controls.append(sliders.x.el, sliders.y.el, motion.el);
+    const run = player(fig, ui, {
+      label: "הפעילו את המכונה",
+      seconds: 2.5,
+      onFrame(k) { state.t = k; motion.set(k); update(); },
+      onStop: () => update()
+    });
+    ui.buttons.append(
+      run.el,
+      ...CASES.map((item, index) => button(item.label, () => {
+        run.stop();
+        Object.assign(state, { index, x: 1, y: 0, t: 1, shown: false });
+        found = new Map();
+        sliders.x.set(1);
+        sliders.y.set(0);
+        motion.set(1);
+        update();
+      }, "is-quiet")),
+      button("הראו את כל הפתרונות", () => { state.shown = true; update(); }, "is-quiet")
+    );
+
+    function draw() {
+      const { A, target, answer } = current();
+      const start = [state.x, state.y];
+      const now = apply2(toward(A, state.t), start);
+      plot.clear();
+      plot.drawAxes();
+      drawPage(plot, toward(A, state.t), 12);
+      if (state.shown && answer) {
+        const [p, q] = answer;
+        if (p[0] !== q[0]) plot.line(p[0], p[1], q[0], q[1], { cls: "pc-green", width: 3 });
+        else plot.dot(p[0], p[1], { cls: "pc-green" });
+      }
+      for (const point of found.values()) plot.dot(point[0], point[1], { cls: "pc-green" });
+      plot.line(start[0], start[1], now[0], now[1], { cls: "pc-blue", width: 1.6, dash: "5 4" });
+      plot.dot(start[0], start[1], { cls: "pc-gray" });
+      plot.dot(target[0], target[1], { cls: "pc-red", hollow: true, r: plot.cell * 0.42 });
+      plot.text(target[0], target[1], "המטרה", { cls: "pc-red-text", dy: -0.7 });
+      plot.dot(now[0], now[1], { cls: "pc-blue" });
+    }
+
+    function update() {
+      const { A, out, target, answer } = current();
+      const start = [state.x, state.y];
+      const end = apply2(A, start);
+      const hit = end[0] === target[0] && end[1] === target[1];
+      if (hit && state.t === 1) found.set(start.join(), start);
+      draw();
+      const machine = `המכונה היא ${m(`(x, y) → ${out}`)}.`;
+      if (state.t < 1) {
+        ui.say(`${machine} הדף בדרך: עברנו ${m(percent(state.t))} מהתנועה. הנקודה ${m(pairText(start))} תנחת ב-${m(pairText(end))}.`);
+        return;
+      }
+      const outside = Math.abs(end[1]) > plot.yTop ? " (מחוץ לציור)" : "";
+      const landed = `${machine} ${m(pairText(start))} נוחתת ב-${m(pairText(end))}${outside}.`;
+      const list = [...found.values()].map((point) => m(pairText(point))).join(", ");
+      if (state.shown && !answer) ui.say(`${landed} <strong>אין פתרונות להראות.</strong> כל הדף נמעך לישר שבו המספר השני הוא פי 2 מהראשון, והמטרה ${m(pairText(target))} לא עליו.`);
+      else if (state.shown && state.index === 1) ui.say(`${landed} כל הנקודות על הישר הירוק, ${m("x + y = 2")}, נוחתות על המטרה. <strong>יש אינסוף פתרונות.</strong>`);
+      else if (state.shown) ui.say(`${landed} הנקודה הירוקה ${m("(3, 2)")} היא <strong>הפתרון היחיד</strong>.`);
+      else if (hit && state.index === 0) ui.say(`${landed} <strong>פגעתם!</strong> זה הפתרון, והוא יחיד: הדף נשאר שלם, ולכן אף נקודה אחרת לא נוחתת כאן.`);
+      else if (hit) ui.say(`${landed} <strong>פגעתם!</strong> עד עכשיו מצאתם: ${list}. ${found.size > 1 ? "שימו לב שכולן על ישר אחד." : "חפשו עוד נקודה שנוחתת כאן."}`);
+      else if (state.index === 2) ui.say(`${landed} לא פגעתם. שימו לב לאן נוחתות כל הנקודות, ואיפה המטרה ${m(pairText(target))}.`);
+      else ui.say(`${landed} המטרה היא ${m(pairText(target))}. הזיזו את ${m("x")} ואת ${m("y")} ונסו לפגוע.`);
+    }
+
+    update();
+    return { render() { plot.layout(); draw(); } };
+  };
+
+  // 3.4: AB is one motion after another, the right one first. A turn is played by
+  // its angle, so the page does not shrink on the way.
+  DEMOS["compose-maps"] = (fig) => {
+    const ui = frame(fig, "קודם הימנית, אחר כך השמאלית");
+    const plot = new Plot(ui.plotHost, { view: { xmin: -4.5, xmax: 4.5, ymin: -4, ymax: 4 }, rows: 16, square: true });
+    const MOVES = [
+      { name: "הטיה", A: [[1, 1], [0, 1]] },
+      { name: "רבע סיבוב", A: [[0, -1], [1, 0]], at: (t) => { const a = (t * Math.PI) / 2; return [[Math.cos(a), -Math.sin(a)], [Math.sin(a), Math.cos(a)]]; } },
+      { name: "מתיחה לרוחב", A: [[2, 0], [0, 1]] },
+      { name: "היפוך הדף", A: [[1, 0], [0, -1]] },
+      { name: "הגדלה פי 2", A: [[2, 0], [0, 2]] },
+      { name: "לא לעשות כלום", A: [[1, 0], [0, 1]] }
+    ];
+    const at = (move, t) => (t === 1 ? move.A : move.at ? move.at(t) : toward(move.A, t));
+    const state = { left: 0, right: 1, stage: 2 };
+    const names = MOVES.map((move) => move.name);
+    const right = choice("\\(B\\), הימנית: פועלת ראשונה", names, (index) => { state.right = index; show(2); });
+    const left = choice("\\(A\\), השמאלית: פועלת שנייה", names, (index) => { state.left = index; show(2); });
+    const motion = slider({ label: "התנועה", min: 0, max: 2, step: 0.05, value: 2, format: (v) => percent(v / 2), onInput: (v) => { run.stop(); state.stage = v; update(); } });
+    ui.controls.append(right.el, left.el, motion.el);
+    const run = player(fig, ui, {
+      label: "הפעילו את שתי התנועות",
+      seconds: 5,
+      onFrame(k) { state.stage = 2 * k; motion.set(2 * k); update(); },
+      onStop: () => update()
+    });
+    ui.buttons.append(run.el, button("החליפו את הסדר", () => { [state.left, state.right] = [state.right, state.left]; show(2); }, "is-quiet"));
+    const matrixHost = h("div", { class: "demo-rows" });
+    ui.panel.prepend(matrixHost);
+
+    function show(stage) {
+      run.stop();
+      state.stage = stage;
+      motion.set(stage);
+      right.select.value = String(state.right);
+      left.select.value = String(state.left);
+      update();
+    }
+
+    function draw() {
+      const [A, B] = [MOVES[state.left], MOVES[state.right]];
+      const now = state.stage <= 1 ? at(B, state.stage) : times2(at(A, state.stage - 1), B.A);
+      const [p, q] = [apply2(now, [1, 0]), apply2(now, [0, 1])];
+      plot.clear();
+      plot.drawAxes();
+      drawPage(plot, now, 9);
+      drawParallelogram(plot, p, q);
+      drawArrow(plot, p, "pc-blue", "e₁");
+      drawArrow(plot, q, "pc-red", "e₂");
+    }
+
+    function update() {
+      const [A, B] = [MOVES[state.left], MOVES[state.right]];
+      const AB = times2(A.A, B.A);
+      const BA = times2(B.A, A.A);
+      const same = AB.flat().every((v, i) => v === BA.flat()[i]);
+      const grid = (name, M) => named(name, gridMatrix(M.map((row) => row.map((v) => fmt(v))), { label: name }));
+      draw();
+      matrixHost.replaceChildren(grid("A", A.A), grid("B", B.A), grid("AB", AB), grid("BA", BA));
+      if (state.stage === 0) ui.say(`הדף במקומו. ראשונה תפעל ${m("B")} (${B.name}), כי היא הקרובה לווקטור ב-${m("ABv")}.`);
+      else if (state.stage < 1) ui.say(`עכשיו פועלת <strong>הימנית</strong>, ${m("B")}: ${B.name}.`);
+      else if (state.stage === 1) ui.say(`${m("B")} סיימה. ${m("e₁")} נמצא ב-${m(pairText(apply2(B.A, [1, 0])))} ו-${m("e₂")} ב-${m(pairText(apply2(B.A, [0, 1])))}: אלה העמודות של ${m("B")}. עכשיו תור ${m("A")}.`);
+      else if (state.stage < 2) ui.say(`עכשיו פועלת <strong>השמאלית</strong>, ${m("A")}: ${A.name}. היא מזיזה את הדף כפי ש-${m("B")} השאירה אותו.`);
+      else ui.say(`קודם ${B.name}, ואחר כך ${A.name}. בסוף ${m("e₁")} נמצא ב-${m(pairText(apply2(AB, [1, 0])))} ו-${m("e₂")} ב-${m(pairText(apply2(AB, [0, 1])))}, ואלה <strong>העמודות של ${m("AB")}</strong>. ${same ? `כאן הסדר לא משנה: ${m("AB = BA")}.` : `בסדר ההפוך יוצאת מטריצה אחרת: ${m("AB ≠ BA")}.`}`);
+    }
+
+    show(2);
+    return { render() { plot.layout(); draw(); } };
+  };
+
+  // 4.6: an unknown coordinate is an area, and A multiplies every area by |A|.
+  DEMOS["cramer-areas"] = (fig) => {
+    const ui = frame(fig, "כלל קרמר: הנעלם הוא שטח");
+    const plot = new Plot(ui.plotHost, { view: { xmin: -4, xmax: 9, ymin: -3, ymax: 7.5 }, rows: 18, square: true });
+    const A = [[2, -1], [1, 1]];
+    const size = det2(A);
+    const state = { x: 2, y: 3, t: 0, mode: 0 };
+    const measure = choice("איזה נעלם מודדים?", ["y, בעזרת e₁", "x, בעזרת e₂"], (index) => { state.mode = index; update(); });
+    ui.controls.append(measure.el);
+    for (const key of ["x", "y"]) {
+      ui.controls.append(slider({ label: `\\(${key}\\)`, min: -1, max: 3, step: 1, value: state[key], onInput: (v) => { state[key] = v; update(); } }).el);
+    }
+    const motion = slider({ label: "התנועה", min: 0, max: 1, step: 0.05, value: 0, format: percent, onInput: (v) => { run.stop(); state.t = v; update(); } });
+    ui.controls.append(motion.el);
+    const run = player(fig, ui, {
+      label: "הפעילו את ⁨A⁩",
+      seconds: 3,
+      onFrame(k) { state.t = k; motion.set(k); update(); },
+      onStop: () => update()
+    });
+    ui.buttons.append(run.el, button("חזרה להתחלה", () => { run.stop(); state.t = 0; motion.set(0); update(); }, "is-quiet"));
+
+    function draw() {
+      const now = toward(A, state.t);
+      const unknown = apply2(now, [state.x, state.y]);
+      const side = apply2(now, state.mode === 0 ? [1, 0] : [0, 1]);
+      const column = state.mode === 0 ? "₁" : "₂";
+      plot.clear();
+      plot.drawAxes();
+      drawPage(plot, now, 12);
+      drawParallelogram(plot, side, unknown);
+      drawArrow(plot, side, "pc-blue", state.t === 1 ? `Ae${column}` : state.t === 0 ? `e${column}` : "");
+      drawArrow(plot, unknown, "pc-red", state.t === 1 ? "b" : state.t === 0 ? "x" : "");
+    }
+
+    function update() {
+      draw();
+      const key = state.mode === 0 ? "y" : "x";
+      const value = state[key];
+      const b = apply2(A, [state.x, state.y]);
+      if (state.t === 0) {
+        const height = state.mode === 0 ? "הבסיס שלה הוא e₁, באורך 1, והגובה הוא y" : "הבסיס שלה הוא e₂, באורך 1, והרוחב הוא x";
+        ui.say(`לפני התנועה: המקבילית של ${m(state.mode === 0 ? "e₁" : "e₂")} ושל החץ הנעלם ${m(pairText([state.x, state.y]))}. ${height}. לכן <strong>השטח המכוון שלה הוא ${m(`${key} = ${fmt(value)}`)}</strong>.`);
+      } else if (state.t < 1) {
+        ui.say(`הדף בתנועה. כל השטחים על הדף גדלים יחד, באותו יחס. בסוף היחס יהיה ${m(`|A| = ${fmt(size)}`)}.`);
+      } else {
+        const M = state.mode === 0 ? [[A[0][0], b[0]], [A[1][0], b[1]]] : [[b[0], A[0][1]], [b[1], A[1][1]]];
+        const area = det2(M);
+        const signed = (v) => (v < 0 ? `(${fmt(v)})` : fmt(v));
+        const sides = state.mode === 0 ? `העמודה הראשונה ${m(pairText([A[0][0], A[1][0]]))} ו-${m(`b = ${pairText(b)}`)}` : `${m(`b = ${pairText(b)}`)} והעמודה השנייה ${m(pairText([A[0][1], A[1][1]]))}`;
+        ui.say(`אחרי התנועה הצלעות הן ${sides}. את שתיהן אנחנו מכירים, ולכן אפשר לחשב את השטח: ${m(`${signed(M[0][0])}·${signed(M[1][1])} − ${signed(M[0][1])}·${signed(M[1][0])} = ${fmt(area)}`)}. הוא גדל פי ${m(`|A| = ${fmt(size)}`)}, ולכן <strong>${m(`${key} = ${fmt(area)}/${fmt(size)} = ${fmt(area / size)}`)}</strong>.`);
+      }
+    }
+
+    update();
+    return { render() { plot.layout(); draw(); } };
+  };
+
+  // 5.3: the number n sits at distance n and angle n radians. 6 radians are almost
+  // a full turn and 44 are almost exactly 7, so residue classes become arms.
+  DEMOS["residue-spiral"] = (fig) => {
+    const ui = frame(fig, "מחלקות שארית הן זרועות של שבלול");
+    const plot = new Plot(ui.plotHost, { view: { xmin: -10.5, xmax: 10.5, ymin: -10.5, ymax: 10.5 }, rows: 20, square: true });
+    const MODULI = [6, 44];
+    const state = { modulus: 6, residue: 1, count: 300, primes: false };
+    const LIMIT = 1000;
+    const sieve = Array.from({ length: LIMIT + 1 }, (_, n) => n >= 2);
+    for (let d = 2; d * d <= LIMIT; d += 1) if (sieve[d]) for (let k = d * d; k <= LIMIT; k += d) sieve[k] = false;
+    const gcd = (a, b) => (b === 0 ? a : gcd(b, a % b));
+
+    const modulus = choice("מחלקים ב־", MODULI.map(String), (index) => {
+      state.modulus = MODULI[index];
+      state.residue = 1;
+      residue.range(0, state.modulus - 1, 1);
+      update();
+    });
+    const residue = slider({ label: "השארית שצובעים", min: 0, max: 5, step: 1, value: 1, onInput: (v) => { state.residue = v; update(); } });
+    const count = slider({ label: "כמה מספרים", min: 50, max: LIMIT, step: 50, value: state.count, onInput: (v) => { state.count = v; update(); } });
+    const primes = check("להשאיר רק ראשוניים", (on) => { state.primes = on; update(); });
+    ui.controls.append(modulus.el, residue.el, count.el, primes.el);
+
+    function draw() {
+      plot.clear();
+      // The plot rounds its view to whole squares, so fill what it really shows.
+      const scale = (0.96 * Math.min(plot.yTop, -plot.yBottom, plot.xRight, -plot.xLeft)) / state.count;
+      for (let n = 1; n <= state.count; n += 1) {
+        if (state.primes && !sieve[n]) continue;
+        const chosen = n % state.modulus === state.residue;
+        plot.dot(n * scale * Math.cos(n), n * scale * Math.sin(n), { cls: chosen ? "pc-blue" : "pc-gray", r: plot.cell * (chosen ? 0.17 : 0.09) });
+      }
+      plot.dot(0, 0, { cls: "pc-red", r: plot.cell * 0.15 });
+    }
+
+    function update() {
+      draw();
+      const { modulus: k, residue: r, count: N } = state;
+      const members = [];
+      for (let n = 1; n <= N; n += 1) if (n % k === r) members.push(n);
+      const inside = members.filter((n) => sieve[n]);
+      const shared = gcd(k, r);
+      const head = `הכחולים הם המספרים עם שארית ${m(r)} בחלוקה ל-${m(k)}: ${m(members.slice(0, 4).join(", "))} וכן הלאה.`;
+      const few = inside.length === 0 ? "אין ביניהם אף ראשוני" : `הראשוני היחיד ביניהם הוא ${m(inside[0])}`;
+      if (shared > 1) ui.say(`${head} כולם מתחלקים ב-${m(shared)}, ולכן ${few}. ${state.primes ? `<strong>הזרוע ${inside.length ? "כמעט " : ""}נעלמה.</strong>` : "סמנו „להשאיר רק ראשוניים” וראו מה קורה לזרוע."}`);
+      else ui.say(`${head} ל-${m(r)} ול-${m(k)} אין מחלק משותף גדול מ-1, ויש בזרוע הזאת ${m(inside.length)} ראשוניים עד ${m(N)}. ${state.primes ? "<strong>הזרוע נשארה.</strong>" : ""}`);
+    }
+
+    update();
+    return { render() { plot.layout(); draw(); } };
+  };
+
+  // ---------------------------------------------------------------------------
   // Unit 0: the functions of the course, in motion
   // ---------------------------------------------------------------------------
 
