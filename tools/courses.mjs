@@ -146,7 +146,7 @@ export const COURSES = [
     fullName: "אלגברה לינארית 1",
     courseCode: "20109",
     tagline: "קורס 20109",
-    summary: "מערכות משוואות, וקטורים, מטריצות, דטרמיננטות ושדות סופיים. פרקים 1–5 זמינים ללימוד.",
+    summary: "מערכות משוואות, וקטורים, מטריצות, דטרמיננטות, שדות סופיים ומרוכבים. פרקים 1–6 זמינים ללימוד.",
     brandMark: "λ",
     coverColor: "#2f5a4b",
     description:
@@ -183,9 +183,10 @@ export const COURSES = [
       2: "המרחב Fⁿ",
       3: "מטריצות",
       4: "דטרמיננטות",
-      5: "שדות סופיים"
+      5: "שדות סופיים",
+      6: "שדה המספרים המרוכבים"
     },
-    unitVolumes: { 1: "כרך א", 2: "כרך א", 3: "כרך א", 4: "כרך א", 5: "כרך ב" },
+    unitVolumes: { 1: "כרך א", 2: "כרך א", 3: "כרך א", 4: "כרך א", 5: "כרך ב", 6: "כרך ב" },
     titleSuffix: /\s+-\s+לינארית 1$/,
     searchExample: "1.10.5",
     // Notes sort by name, so without this definition cards would not follow the book.

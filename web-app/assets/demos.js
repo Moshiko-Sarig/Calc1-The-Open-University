@@ -3135,6 +3135,159 @@
     return { render() { plot.layout(); draw(); } };
   };
 
+  // Chapter 6: multiplying by w turns and stretches the whole page. 1 lands on
+  // w and i lands on iw, so the unit square stays a square.
+  DEMOS["complex-multiply"] = (fig) => {
+    const ui = frame(fig, "כפל ב-\\(w\\) מסובב ומותח את המישור");
+    const plot = new Plot(ui.plotHost, { view: { xmin: -4, xmax: 4, ymin: -4, ymax: 4 }, rows: 16, xLabel: "Re", yLabel: "Im", square: true });
+    const state = { a: 0, b: 1, x: 2, y: 1 };
+    const sliders = {};
+    const labels = [["a", "\\(\\operatorname{Re}w\\)"], ["b", "\\(\\operatorname{Im}w\\)"], ["x", "\\(\\operatorname{Re}z\\)"], ["y", "\\(\\operatorname{Im}z\\)"]];
+    for (const [key, label] of labels) {
+      sliders[key] = slider({ label, min: -2, max: 2, step: 0.5, value: state[key], onInput: (v) => { state[key] = v; update(); } });
+      ui.controls.append(sliders[key].el);
+    }
+    const setW = (a, b) => {
+      Object.assign(state, { a, b });
+      sliders.a.set(a);
+      sliders.b.set(b);
+      update();
+    };
+    ui.buttons.append(
+      button("\\(w=i\\)", () => setW(0, 1), "is-quiet"),
+      button("\\(w=-1\\)", () => setW(-1, 0), "is-quiet"),
+      button("\\(w=1+i\\)", () => setW(1, 1), "is-quiet"),
+      button("\\(w=-i\\)", () => setW(0, -1), "is-quiet"),
+      button("\\(w=\\frac12\\)", () => setW(0.5, 0), "is-quiet")
+    );
+    const times = ([x, y]) => [state.a * x - state.b * y, state.b * x + state.a * y];
+
+    function draw() {
+      plot.clear();
+      plot.drawAxes();
+      for (let k = -4; k <= 4; k += 1) {
+        for (const ends of [[[k, -4], [k, 4]], [[-4, k], [4, k]]]) {
+          const [p, q] = ends.map(times);
+          plot.line(p[0], p[1], q[0], q[1], { cls: "pc-gray", width: 1, dash: "3 4" });
+        }
+      }
+      const corners = [[0, 0], [1, 0], [1, 1], [0, 1]].map(times);
+      plot.bands.append(s("polygon", { points: corners.map(([x, y]) => `${plot.X(x)},${plot.Y(y)}`).join(" "), class: "demo-band band-green" }));
+      const arrow = ([x, y], name, cls) => {
+        plot.line(0, 0, x, y, { cls, width: 3 });
+        plot.dot(x, y, { cls });
+        plot.text(x, y, name, { cls: `${cls}-text`, dy: y < 0 ? 0.9 : -0.5 });
+      };
+      arrow([state.x, state.y], "z", "pc-blue");
+      arrow([state.a, state.b], "w", "pc-red");
+      arrow(times([state.x, state.y]), "wz", "pc-green");
+    }
+
+    function update() {
+      draw();
+      const { a, b, x, y } = state;
+      const product = times([x, y]);
+      const size = Math.hypot(a, b);
+      const sum = `${m(`w = ${complexText(a, b)}`)}, ${m(`z = ${complexText(x, y)}`)}, ${m(`wz = ${complexText(product[0], product[1])}`)}.`;
+      if (size === 0) {
+        ui.say(`${sum} כפל ב-0 מוחץ את כל המישור לנקודה אחת, ואין דרך חזרה. לכן ל-0 אין הופכי.`);
+        return;
+      }
+      const area = `הריבוע הירוק הוא ריבוע היחידה אחרי הכפל. הוא נשאר ריבוע, ושטחו ${m(`|w|² = ${fmt(a * a + b * b)}`)}.`;
+      if (x === 0 && y === 0) {
+        ui.say(`${sum} הראשית לא זזה. ${area}`);
+        return;
+      }
+      const [tw, tz] = [degreesOf(a, b), degreesOf(x, y)];
+      const total = tw + tz;
+      const turn = total >= 360 - 1e-9 ? `${fmt(total, 1)}° − 360° = ${fmt(total - 360, 1)}°` : `${fmt(total, 1)}°`;
+      ui.say(`${sum} <strong>הזוויות מתחברות:</strong> ${m(`${fmt(tw, 1)}° + ${fmt(tz, 1)}° = ${turn}`)}. <strong>האורכים נכפלים:</strong> ${m(`${fmt(size)} · ${fmt(Math.hypot(x, y))} ${near(Math.hypot(...product), 2)} ${fmt(Math.hypot(...product))}`)}. ${area}`);
+    }
+
+    update();
+    return { render() { plot.layout(); draw(); } };
+  };
+
+  // The n solutions of zⁿ = w: one length, equal jumps between the angles.
+  DEMOS["complex-roots"] = (fig) => {
+    const ui = frame(fig, "כל הפתרונות של \\(z^n=w\\)");
+    const plot = new Plot(ui.plotHost, { view: { xmin: -3, xmax: 3, ymin: -3, ymax: 3 }, rows: 14, xLabel: "Re", yLabel: "Im", square: true });
+    const state = { n: 3, rho: 8, alpha: 270, k: 0 };
+    const sliders = {
+      n: slider({ label: "\\(n\\)", min: 2, max: 12, step: 1, value: state.n, onInput: (v) => { state.n = v; state.k = 0; update(); } }),
+      rho: slider({ label: "\\(|w|\\)", min: 1, max: 8, step: 1, value: state.rho, onInput: (v) => { state.rho = v; update(); } }),
+      alpha: slider({ label: "הזווית של \\(w\\) במעלות", min: 0, max: 345, step: 15, value: state.alpha, onInput: (v) => { state.alpha = v; update(); } })
+    };
+    ui.controls.append(sliders.n.el, sliders.rho.el, sliders.alpha.el);
+    const setTo = (n, rho, alpha) => {
+      Object.assign(state, { n, rho, alpha, k: 0 });
+      for (const key of ["n", "rho", "alpha"]) sliders[key].set(state[key]);
+      update();
+    };
+    ui.buttons.append(
+      button("השורש הבא", () => { state.k = (state.k + 1) % state.n; update(); }),
+      button("\\(z^6=1\\)", () => setTo(6, 1, 0), "is-quiet"),
+      button("\\(z^4=-4\\)", () => setTo(4, 4, 180), "is-quiet"),
+      button("\\(z^3=-8i\\)", () => setTo(3, 8, 270), "is-quiet")
+    );
+    const angle = (k) => (state.alpha + 360 * k) / state.n;
+    const root = (k) => {
+      const r = state.rho ** (1 / state.n);
+      const t = (angle(k) * Math.PI) / 180;
+      return [r * Math.cos(t), r * Math.sin(t)];
+    };
+
+    function draw() {
+      plot.clear();
+      plot.drawAxes();
+      const r = state.rho ** (1 / state.n);
+      plot.ink.append(s("circle", { cx: plot.X(0), cy: plot.Y(0), r: plot.X(r) - plot.X(0), class: "demo-curve pc-gray", "stroke-width": 1.6, fill: "none" }));
+      const roots = Array.from({ length: state.n }, (_, k) => root(k));
+      plot.bands.append(s("polygon", { points: roots.map(([x, y]) => `${plot.X(x)},${plot.Y(y)}`).join(" "), class: "demo-band band-green" }));
+      roots.forEach(([x, y], k) => {
+        const picked = k === state.k;
+        const cls = picked ? "pc-red" : "pc-blue";
+        plot.line(0, 0, x, y, { cls, width: picked ? 3 : 1.4 });
+        plot.dot(x, y, { cls });
+        plot.text(x * 1.22, y * 1.22, `z${sub(k)}`, { cls: `${cls}-text` });
+      });
+    }
+
+    function update() {
+      draw();
+      const { n, rho, alpha, k } = state;
+      const [x, y] = root(k);
+      const jump = 360 / n;
+      const check = k === 0 ? `${alpha}°` : `${alpha}° + ${k}·360°`;
+      ui.say(`יש בדיוק ${m(String(n))} פתרונות, כולם באורך ${m(`${sup(n)}√${rho} ${near(rho ** (1 / n), 2)} ${fmt(rho ** (1 / n))}`)}, ובין כל שניים שכנים ${m(`360° : ${n} ${near(jump, 1)} ${fmt(jump, 1)}°`)}. <strong>השורש האדום</strong> ${m(`z${sub(k)} ≈ ${complexText(x, y)}`)} נמצא בזווית ${m(`${fmt(angle(k), 1)}°`)}. אם כופלים את הזווית ב-${m(String(n))} מקבלים ${m(check)}, ${k === 0 ? "וזו הזווית" : "וזה הכיוון"} של ${m("w")}.`);
+    }
+
+    update();
+    return { render() { plot.layout(); draw(); } };
+  };
+
+  // "=" when the rounded number is exact, "≈" when it is not.
+  function near(value, digits) {
+    return Math.abs(value - Number(value.toFixed(digits))) < 1e-9 ? "=" : "≈";
+  }
+
+  // a + bi as text, with the zeros and ones left out.
+  function complexText(a, b) {
+    const round = (v) => (Math.abs(v) < 0.005 ? 0 : v);
+    const [re, im] = [round(a), round(b)];
+    if (im === 0) return fmt(re);
+    const size = fmt(Math.abs(im));
+    const imText = `${size === "1" ? "" : size}i`;
+    if (re === 0) return `${im < 0 ? "−" : ""}${imText}`;
+    return `${fmt(re)} ${im < 0 ? "−" : "+"} ${imText}`;
+  }
+
+  // The angle of a + bi in degrees, from 0 up to 360.
+  function degreesOf(a, b) {
+    const t = (Math.atan2(b, a) * 180) / Math.PI;
+    return t < 0 ? t + 360 : t;
+  }
+
   // ---------------------------------------------------------------------------
   // Unit 0: the functions of the course, in motion
   // ---------------------------------------------------------------------------
