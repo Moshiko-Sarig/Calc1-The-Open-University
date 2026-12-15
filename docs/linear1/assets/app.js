@@ -1929,10 +1929,10 @@ function mountLearningPath(page, group, gateway) {
   if (!prose) return;
   const headings = Array.from(prose.querySelectorAll("h2, h3"));
   const findHeading = (pattern) => headings.find((h) => pattern.test(h.textContent));
-  const intuition = prose.querySelector(".callout-simple");
+  const intuition = prose.querySelector(".callout-intuition, .callout-simple");
   const example = findHeading(/דוגמ[הת]|עם מספרים/) || Array.from(prose.querySelectorAll(".callout-simple")).find((box) => /עם מספרים/.test(box.textContent));
   const demo = prose.querySelector("[data-demo]");
-  const formal = findHeading(/הגדר|המשפט|ניסוח/) || headings[0];
+  const formal = findHeading(/^(?:הגדרה|משפט|טענה|למה|סימון|מסקנה) \d+\.\d+\.\d+/) || findHeading(/הגדר|המשפט|ניסוח/) || headings[0];
   const practice = findHeading(/תרגול קצר|תרגול מודרך|בדיקת שליטה|בדיקה עצמית|כרטיס דיוק|סיכום מהיר/);
   const exam = prose.querySelector(".callout-exam") || findHeading(/סוגי שאלות במבחן|במבחן/);
   const items = [["אינטואיציה", intuition], ["דוגמה במספרים", example], ["המחשה", demo], ["הגדרה ומשפטים", formal], ["תרגול", practice], ["במבחן", exam]].filter(([, target]) => target);
@@ -2842,7 +2842,7 @@ function sectionPreview(page, slug) {
   for (let node = target.nextElementSibling; node && parts.length < 3 && length < 280; node = node.nextElementSibling) {
     // the statement ends where its proof begins
     if (/^H[1-6]$/.test(node.tagName) || node.matches(".proof") || (node.matches("p") && /^\s*הוכח/.test(node.textContent))) break;
-    if (node.matches("figure, .diagram-wrap, .dataview-result, .table-wrap, .proof-bar")) continue;
+    if (node.matches("figure, .diagram-wrap, .dataview-result, .table-wrap, .proof-bar, .callout-intuition")) continue;
     parts.push(node.cloneNode(true));
     length += node.textContent.length;
   }

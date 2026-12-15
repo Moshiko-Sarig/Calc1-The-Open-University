@@ -702,6 +702,10 @@ function oneLineTeaser(lines, resolveLink) {
 function renderTypedCallout(quote, resolveLink) {
   const start = quote.findIndex((part) => part.trim());
   const head = start < 0 ? null : quote[start].match(/^\s*\[!(\w+)\]([+-]?)\s*(.*)$/);
+  // Keep an introductory example separate from the statement on review cards.
+  if (head?.[1] === "intuition") {
+    return `<blockquote class="callout callout-intuition">${renderMarkdown(quote.slice(start + 1).join("\n"), resolveLink)}</blockquote>`;
+  }
   if (!head || !calloutTypes[head[1].toLowerCase()]) return null;
   const type = head[1].toLowerCase();
   const title = renderInline(head[3].trim() || calloutTypes[type], resolveLink);
