@@ -22,7 +22,8 @@ const PLACES = {
   5: ["5.2", "5.3"],
   6: ["6.2", "6.5", "6.7", "6.11"],
   7: ["7.1", "7.4"],
-  8: ["8.1", "8.4"]
+  8: ["8.1", "8.4"],
+  9: ["9.1", "9.3", "9.8"]
 };
 // These notes had their video part before the opening line was agreed on.
 const OLDER = ["2.5", "6.2", "6.5"];

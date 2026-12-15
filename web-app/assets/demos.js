@@ -910,7 +910,7 @@
       for (const el of turning) el.style.display = camera.flat ? "none" : "";
     }
     sync();
-    return h("div", { class: "demo-view" }, hint, mode, ...turning);
+    return h("div", { class: "demo-view" }, hint, ...(onMode ? [mode] : []), ...turning);
   }
 
   // Shows the controls of one mode and hides the other's; a hidden control keeps its value.
@@ -1521,6 +1521,166 @@
   // ---------------------------------------------------------------------------
 
   const DEMOS = {};
+
+  // Chapters 7–9 revisit the same point, the same line and the same plane.
+  // Scrubbing and playback use identical coordinates, including at the stops.
+  function spaceLesson(fig, title, steps, paint) {
+    const ui = frame(fig, title, "תלת־ממד");
+    const plot = new Plot3D(ui.plotHost, { range: 3.7, rows: 17 });
+    let time = 0;
+    let active = -1;
+    const last = steps.length - 1;
+    const run = player(fig, ui, {
+      label: "ניגון", seconds: 12, from: () => time / last,
+      onFrame: (fraction) => seek(fraction * last),
+      onStop() { draw(); }
+    });
+    const timeline = slider({
+      label: "שלב", min: 0, max: last, step: 0.01, value: 0,
+      format: (v) => (Math.ceil(v) + 1) + " / " + steps.length,
+      onInput: jump
+    });
+    const stops = steps.map(([name], i) => button((i + 1) + ". " + name, () => jump(i), "is-quiet"));
+    // A top view still shows the same 3D data. There is no separate 2D exercise.
+    ui.plotHost.append(viewControls(plot.camera, null));
+    ui.panel.classList.add("demo-lesson");
+    ui.panel.prepend(ui.status);
+    ui.controls.append(run.el, timeline.el);
+    ui.buttons.append(...stops);
+    function jump(t) {
+      run.stop();
+      seek(t);
+    }
+    function seek(t) {
+      const next = Math.round(t * 100) / 100;
+      if (time === next && active !== -1) return;
+      time = next;
+      timeline.set(time);
+      const i = Math.ceil(time);
+      if (i !== active) {
+        active = i;
+        stops.forEach((el, j) => el.setAttribute("aria-pressed", String(i === j)));
+        ui.say(steps[i][1]);
+        plot.setCaption(steps[i][0]);
+      }
+      draw();
+    }
+    function draw() {
+      plot.begin();
+      if (run.playing) plot.scene.removeAttribute("filter");
+      plot.room();
+      // Ease in and out, then hold the completed drawing for reading.
+      const phase = (i) => {
+        const x = Math.min(1, Math.max(0, (time - i + 1) * 1.35));
+        return x * x * (3 - 2 * x);
+      };
+      paint(plot, phase);
+      plot.end();
+    }
+    plot.draw = draw;
+    seek(0);
+    return { render() { plot.layout(); draw(); } };
+  }
+
+  const foot = [-1, 2, 0];
+  const vertical = [0, 0, 1];
+  const above = (p, z) => V.add(p, V.scale(vertical, z));
+
+  DEMOS["direct-split"] = (fig) => spaceLesson(fig, "איך מפרקים חץ לשני חלקים?", [
+    ["היעד", "החץ הירוק מגיע לנקודה " + m("v = (−1, 2, 2)") + ". איך נגיע אליה בצעד על הרצפה ובצעד אנכי?"],
+    ["במישור", "החץ הכחול מוביל ל־" + m("u = (−1, 2, 0)") + ". נשארו בדיוק שתי יחידות לגובה."],
+    ["לגובה", "מוסיפים את החץ האדום " + m("w = (0, 0, 2)") + " מקצה החץ הכחול. הגענו לקצה הירוק."],
+    ["הפירוק", "העתקנו את החץ האדום גם לראשית. " + m("v = u + w") + ". רק האפס נמצא גם במישור הכחול וגם על הציר האדום."]
+  ], (plot, phase) => {
+    const v = above(foot, 2);
+    plot.plane(vertical, 0, "pc-blue");
+    plot.line(ORIGIN, vertical, { cls: "pc-red", width: 2 });
+    plot.arrow(ORIGIN, v, { cls: "pc-green", label: "v", width: 3.4 });
+    plot.dot(v, { cls: "pc-green" });
+    if (phase(1)) {
+      plot.drop(v);
+      plot.arrow(ORIGIN, V.scale(foot, phase(1)), { cls: "pc-blue", label: "u", width: 3.4 });
+    }
+    if (phase(2)) plot.arrow(foot, above(foot, 2 * phase(2)), { cls: "pc-red", width: 3.4 });
+    if (phase(3)) {
+      const start = V.scale(foot, 1 - phase(3));
+      plot.polygon([ORIGIN, foot, v, above(ORIGIN, 2)], "pc-green", "is-faint");
+      plot.arrow(start, above(start, 2), { cls: "pc-red", label: "w", width: 3.4 });
+    }
+  });
+
+  DEMOS["solution-line"] = (fig) => spaceLesson(fig, "למה נשאר משתנה חופשי אחד?", [
+    ["תנאי ראשון", "כל נקודה על המישור הכחול מקיימת " + m("x = −1") + ". עדיין אפשר לבחור את שני הרכיבים האחרים."],
+    ["תנאי שני", "המישור הסגול הוא " + m("y = 2") + ". הישר הירוק בחיתוך מקיים את שני התנאים יחד."],
+    ["כל הפתרונות", "הנקודה נעה לאורך " + m("(−1, 2, t)") + ". רק הגובה משתנה. זה המשתנה החופשי שלנו."],
+    ["מערכת הומוגנית", "מחסרים את " + m("(−1, 2, 0)") + " מכל פתרון. מתקבל הישר האדום " + m("(0, 0, t)") + " דרך הראשית, באותו כיוון."]
+  ], (plot, phase) => {
+    plot.plane([1, 0, 0], -1);
+    if (phase(1)) {
+      const r = 3 * phase(1);
+      plot.polygon([[-r,2,-r], [r,2,-r], [r,2,r], [-r,2,r]], "pc-purple");
+    }
+    if (phase(1) === 1) {
+      plot.line(foot, vertical, { cls: "pc-green", width: 3.6 });
+      plot.dot(above(foot, -2 + 4 * phase(2)), { cls: "pc-green", r: 6 });
+    }
+    if (phase(3)) {
+      const p = V.scale(foot, 1 - phase(3));
+      plot.line(p, vertical, { cls: "pc-red", width: 3.6 });
+      for (const z of [-2, 0, 2]) {
+        plot.segment(above(foot, z), above(p, z), { dash: "3 4" });
+        plot.dot(above(p, z), { cls: "pc-red" });
+      }
+    }
+  });
+
+  DEMOS["kernel-image"] = (fig) => spaceLesson(fig, "איך מרחב שלם נשלח למישור?", [
+    ["שלושה קלטים", "לשלוש הנקודות הירוקות יש אותם " + m("x, y") + " וגבהים שונים. נסו לנחש מה יישאר אם נאפס את הגובה."],
+    ["הטלה", "הגובה מתכווץ. שלושת הקלטים מגיעים לנקודה אחת " + m("(−1, 2, 0)") + ". כך קורה לכל ישר אנכי."],
+    ["הגרעין", "עקבו אחרי הנקודות האדומות שעל ציר הגובה. כל " + m("(0, 0, z)") + " מגיע לראשית. הגרעין הוא ישר וממדו אחד."],
+    ["התמונה", "כל נקודה במישור הכחול מתקבלת. נשארו שני כיוונים חופשיים במישור, וכיוון אחד התאפס. " + m("2 + 1 = 3") + "."]
+  ], (plot, phase) => {
+    plot.plane(vertical, 0, "pc-blue");
+    const scale = 1 - phase(1);
+    // Carry two slices of space through (x, y, z) -> (x, y, scale*z).
+    // The grid and the marked points share the exact same transformation.
+    if (scale > 0) {
+      for (const sign of [-1, 1]) {
+        const z = 2 * sign * scale;
+        const corners = [[-2,-2,z], [2,-2,z], [2,2,z], [-2,2,z]];
+        plot.polygon(corners, "pc-blue", "is-faint");
+        for (const [x, y] of corners) {
+          plot.segment([x, y, 0], [x, y, z], { cls: "pc-gray", width: 1, dash: "3 5" });
+        }
+        for (let k = -1; k <= 1; k += 1) {
+          plot.segment([k,-2,z], [k,2,z], { cls: "pc-blue", width: 0.8, dash: "2 4" });
+          plot.segment([-2,k,z], [2,k,z], { cls: "pc-blue", width: 0.8, dash: "2 4" });
+        }
+      }
+    }
+    // Replay just the line through zero to distinguish the kernel from any other fibre.
+    for (const p of [foot, ORIGIN]) {
+      const kernel = p === ORIGIN;
+      if (kernel && !phase(2)) continue;
+      const cls = kernel ? "pc-red" : "pc-green";
+      plot.line(p, vertical, { cls, dash: "4 5", width: 2.3 });
+      const height = kernel ? Math.min(1, (1 - phase(2)) * 1.45) : scale;
+      for (const z of [-2, 2]) {
+        plot.dot(above(p, z), { cls, hollow: true, r: 4 });
+        if (height > 0) plot.dot(above(p, z * height), { cls, r: 5.5 });
+      }
+      plot.dot(p, { cls, r: 6.5 - 2 * height });
+    }
+    if (phase(3)) {
+      const r = 2.5 * phase(3);
+      plot.arrow(ORIGIN, [r, 0, 0], { cls: "pc-blue", width: 3.6 });
+      plot.arrow(ORIGIN, [0, r, 0], { cls: "pc-blue", width: 3.6 });
+      for (let i = -2; i <= 2; i += 1) {
+        plot.segment([-r, i, 0], [r, i, 0], { cls: "pc-blue", width: 1.2 });
+        plot.segment([i, -r, 0], [i, r, 0], { cls: "pc-blue", width: 1.2 });
+      }
+    }
+  });
 
   // Unit 1: sup A for A = [a, b), and why it is not a maximum.
   DEMOS.sup = (fig) => {

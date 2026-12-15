@@ -955,6 +955,24 @@ document.querySelector("[data-skip]").addEventListener("click", (event) => {
 // The interactive demos (assets/demos.js), each linked to the note it lives in.
 const DEMO_GALLERY = [
   {
+    name: "kernel-image",
+    title: "מהמרחב למישור",
+    text: "עוקבים בתלת־ממד אחרי שלוש נקודות שנפגשות בהטלה ומגלים את הגרעין והתמונה.",
+    sketch: `<path class="sk sk-blue" d="M12 51 L102 32 L148 54 L58 76 Z M35 62 L125 43 M57 42 L103 65"/><path class="sk sk-red" stroke-dasharray="4 3" d="M80 9 V84"/><path class="sk sk-green" d="M114 10 V43 l-4 -6 M114 43 l4 -6"/><circle class="sk-dot-green" cx="114" cy="10" r="4"/><circle class="sk-dot-green" cx="114" cy="46" r="4"/>`
+  },
+  {
+    name: "solution-line",
+    title: "ישר הפתרונות",
+    text: "מצרפים שתי משוואות, רואים את ישר החיתוך ומזיזים אותו לראשית.",
+    sketch: `<path class="sk sk-purple" d="M26 10 L134 36 V80 L26 54 Z"/><path class="sk sk-blue" d="M37 38 L123 8 V52 L37 82 Z"/><path class="sk sk-green sk-bold" d="M80 13 V78"/><circle class="sk-dot-green" cx="80" cy="40" r="4"/>`
+  },
+  {
+    name: "direct-split",
+    title: "פירוק בסכום ישר",
+    text: "בונים את החץ הירוק מצעד במישור ומצעד לגובה, ורואים למה הפירוק יחיד.",
+    sketch: `<path class="sk sk-blue sk-thin" d="M14 61 L110 42 L146 62 L50 81 Z"/><path class="sk sk-blue sk-bold" d="M55 63 L108 55"/><path class="sk sk-red sk-bold" d="M108 55 V14"/><path class="sk sk-green sk-bold" d="M55 63 L108 14"/><circle class="sk-dot-green" cx="108" cy="14" r="4"/>`
+  },
+  {
     name: "row-reduction",
     title: "דירוג צעד אחר צעד",
     text: "בוחרים פעולת שורה ורואים את המטריצה והמערכת משתנות יחד, והפתרונות לא.",

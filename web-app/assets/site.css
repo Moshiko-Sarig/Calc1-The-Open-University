@@ -3177,6 +3177,34 @@ bdi {
   color: var(--ink);
 }
 
+.demo-lesson .demo-status {
+  min-height: 3.4em;
+  margin: 0 0 8px;
+}
+
+.demo-lesson .demo-controls {
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+}
+
+.demo-lesson .demo-buttons {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(130px, 44%), 1fr));
+}
+
+.demo-lesson .demo-btn {
+  padding-inline: 8px;
+}
+
+.demo-lesson .demo-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+@media (max-width: 540px) {
+  .demo-lesson .demo-status { min-height: 5em; }
+}
+
 .demo-legend {
   display: flex;
   flex-wrap: wrap;
