@@ -3177,6 +3177,24 @@ bdi {
   color: var(--ink);
 }
 
+.demo-live-matrix {
+  display: grid;
+  grid-template-columns: repeat(3, 4.5ch);
+  justify-content: center;
+  width: fit-content;
+  margin: 6px auto;
+  border-inline: 2px solid var(--ink);
+  border-radius: 6px;
+  text-align: center;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+}
+
+.demo-live-matrix span:nth-child(3n+1) { color: var(--pencil-blue); }
+.demo-live-matrix span:nth-child(3n+2) { color: var(--pencil-purple); }
+.demo-live-matrix span:nth-child(3n) { color: var(--pencil-red); }
+
 .demo-lesson .demo-status {
   min-height: 3.4em;
   margin: 0 0 8px;

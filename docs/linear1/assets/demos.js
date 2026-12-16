@@ -885,6 +885,7 @@
   // switch to 2D. In 2D the turning buttons are hidden, since nothing turns;
   // onMode lets the demo redraw its question in R² and say so in the status.
   function viewControls(camera, onMode = () => {}) {
+    const initialView = [camera.yaw, camera.pitch];
     const spin = button("סיבוב איטי", () => camera.toggleSpin(), "is-quiet");
     spin.setAttribute("aria-pressed", "false");
     camera.onSpin = (on) => {
@@ -893,7 +894,7 @@
     };
     const hint = h("span", { class: "demo-view-hint" });
     const turning = [
-      button("מבט רגיל", () => camera.go(HOME_VIEW), "is-quiet"),
+      button("מבט רגיל", () => camera.go(initialView), "is-quiet"),
       button("מבט מלמעלה", () => camera.go(TOP_VIEW), "is-quiet"),
       button("מבט מהצד", () => camera.go(SIDE_VIEW), "is-quiet"),
       spin
@@ -1524,9 +1525,9 @@
 
   // Chapters 7–9 revisit the same point, the same line and the same plane.
   // Scrubbing and playback use identical coordinates, including at the stops.
-  function spaceLesson(fig, title, steps, paint) {
+  function spaceLesson(fig, title, steps, paint, { range = 3.7, view = HOME_VIEW } = {}) {
     const ui = frame(fig, title, "תלת־ממד");
-    const plot = new Plot3D(ui.plotHost, { range: 3.7, rows: 17 });
+    const plot = new Plot3D(ui.plotHost, { range, rows: 17, camera: new Camera3D(view) });
     let time = 0;
     let active = -1;
     const last = steps.length - 1;
@@ -1585,6 +1586,119 @@
   const foot = [-1, 2, 0];
   const vertical = [0, 0, 1];
   const above = (p, z) => V.add(p, V.scale(vertical, z));
+
+  // Chapter 10. The same shear first acts on vectors, then supplies a new basis.
+  const shearBasis = (k) => [[1, 0, k], [0, 1, 0], [0, 0, 1]];
+  function drawBasis(plot, columns, labels) {
+    const colors = ["pc-blue", "pc-purple", "pc-red"];
+    columns.forEach((axis, i) => {
+      const cls = colors[i];
+      plot.arrow(ORIGIN, axis, { cls, width: 3.8 });
+      plot.text(axis, labels[i], { cls: cls + "-text", dx: i === 0 ? -0.4 : 0.3,
+        dy: i === 1 ? 0.85 : -0.35, anchor: i === 0 ? "end" : "start" });
+    });
+  }
+
+  DEMOS["matrix-columns"] = (fig) => {
+    const cells = [];
+    const matrix = h("div", { class: "demo-live-matrix", dir: "ltr", "aria-hidden": "true" });
+    for (let i = 0; i < 9; i++) {
+      const cell = h("span", {});
+      cells.push(cell);
+      matrix.append(cell);
+    }
+    const lesson = spaceLesson(fig, "איך חץ הופך לעמודה?", [
+      ["בסיס", "שלושת חִצֵּי היחידה מסומנים בצבעי העמודות. כרגע כל חץ נשאר במקומו ומתקבלת מטריצת היחידה."],
+      ["עמודה ראשונה", "מוסיפים לגובה את ערך x. החץ הכחול עולה מ־" + m("(1, 0, 0)") + " אל " + m("(1, 0, 1)") + ". עקבו אחרי הכניסה התחתונה בעמודה הראשונה."],
+      ["שאר העמודות", "בחצים הסגול והאדום " + m("x = 0") + ". הם נשארים במקום. קווי העזר מראים את הצורה שקיבלה קוביית היחידה."],
+      ["קלט חדש", "החץ הירוק מתחיל ב־" + m("(2, −1, 0)") + ". פעמיים העמודה הכחולה פחות הסגולה נותנות " + m("(2, −1, 2)") + "."]
+    ], (plot, phase) => {
+      const basis = shearBasis(phase(1));
+      basis.forEach((column, j) => column.forEach((value, i) => {
+        const cell = cells[3 * i + j];
+        if (cell.textContent !== fmt(value)) cell.textContent = fmt(value);
+      }));
+      // The cube follows the same transformation as the matrix at every frame.
+      const [a, b, c] = basis;
+      const tip = V.add(V.add(a, b), c);
+      for (const [u, v, w, cls] of [[a,b,c,"pc-blue"], [b,c,a,"pc-purple"], [a,c,b,"pc-red"]]) {
+        const corner = V.add(u, v);
+        plot.segment(u, corner, { width: 1.2, dash: "3 3" });
+        plot.segment(v, corner, { width: 1.2, dash: "3 3" });
+        plot.segment(corner, tip, { width: 1.2 });
+        if (phase(2)) {
+          const shift = V.scale(w, phase(2));
+          plot.polygon([shift, V.add(shift,u), V.add(shift,corner), V.add(shift,v)], cls, "is-faint");
+        }
+      }
+      drawBasis(plot, basis, ["a", "b", "c"]);
+      if (phase(3)) {
+        const start = [2, -1, 0];
+        const end = above(start, 2 * phase(3));
+        plot.segment(start, end, { cls: "pc-green", dash: "4 4" });
+        plot.dot(start, { cls: "pc-green", hollow: true });
+        plot.arrow(ORIGIN, end, { cls: "pc-green", width: 3 });
+        plot.dot(end, { cls: "pc-green" });
+      }
+    }, { range: 2.65, view: [2.3, 0.48] });
+    fig.querySelector(".demo-canvas").after(matrix);
+    return lesson;
+  };
+
+  DEMOS["matrix-order"] = (fig) => spaceLesson(fig, "מה משתנה כשמחליפים סדר?", [
+    ["התחלה", "שני המסלולים יוצאים מהנקודה " + m("v = (1, −1, 0)") + ". הפעולה S מכפילה את x והפעולה T מוסיפה את x לגובה."],
+    ["מתיחה", "במסלול הכחול מפעילים תחילה את S. הרכיב הראשון גדל מ־1 ל־2. מגיעים ל־" + m("(2, −1, 0)") + "."],
+    ["אחר כך הטיה", "עכשיו T מוסיפה לגובה את הערך הנוכחי של x. המסלול הכחול מסתיים ב־" + m("TS(v) = (2, −1, 2)") + "."],
+    ["בסדר הפוך", "באדום T פועלת כשעדיין " + m("x = 1") + ". אחריה S משנה רק את x. נקבל " + m("ST(v) = (2, −1, 1)") + ", יחידה אחת נמוך יותר."]
+  ], (plot, phase) => {
+    const start = [1, -1, 0];
+    const corner = [1 + phase(1), -1, 0];
+    const tip = above(corner, 2 * phase(2));
+    plot.polygon([[0,-1,0], [2.5,-1,0], [2.5,-1,2.5], [0,-1,2.5]], "pc-gray", "is-faint");
+    plot.arrow(ORIGIN, start, { cls: "pc-gray", label: "v" });
+    plot.dot(start, { cls: "pc-gray" });
+    if (phase(1)) plot.arrow(start, corner, { cls: "pc-blue", width: 3.5 });
+    if (phase(2)) plot.arrow(corner, tip, { cls: "pc-blue", width: 3.5 });
+    plot.dot(tip, { cls: "pc-blue" });
+    if (phase(2) === 1) plot.text(tip, "TS", { cls: "pc-blue-text" });
+    if (phase(3)) {
+      const t = 2 * phase(3);
+      const high = above(start, Math.min(1, t));
+      const end = V.add(high, [Math.max(0, t - 1), 0, 0]);
+      plot.arrow(start, high, { cls: "pc-red", width: 3.5 });
+      if (t > 1) plot.arrow(high, end, { cls: "pc-red", width: 3.5 });
+      plot.dot(end, { cls: "pc-red" });
+      if (t === 2) plot.text(end, "ST", { cls: "pc-red-text", dx: -0.35, anchor: "end" });
+    }
+  }, { range: 2.55, view: [1.32, 0.32] });
+
+  DEMOS["basis-change"] = (fig) => spaceLesson(fig, "אותו חץ בשני בסיסים", [
+    ["החץ הקבוע", "קצה החץ הירוק הוא " + m("v = (2, −1, 2)") + ". בבסיס הרגיל נדרשות שתי יחידות לגובה."],
+    ["החלפת בסיס", "רק חץ הבסיס הכחול משתנה. הוא עולה אל " + m("(1, 0, 1)") + ". שימו לב שהחץ הירוק נשאר קבוע."],
+    ["קריאה מחדש", "שני צעדים כחולים וצעד סגול לאחור כבר מגיעים ליעד. לפי הבסיס החדש " + m("[v] = (2, −1, 0)") + ". אין צורך בצעד אדום."],
+    ["הפעלת ההטלה", "ההטלה שולחת את v לרצפה. כדי לתאר את הפלט בבסיס החדש יורדים שתי יחידות. המקדמים כעת " + m("(2, −1, −2)") + "."]
+  ], (plot, phase) => {
+    const basis = shearBasis(phase(1));
+    const v = [2, -1, 2];
+    plot.plane(vertical, 0);
+    plot.drop(v);
+    drawBasis(plot, basis, ["a", "b", "c"]);
+    plot.arrow(ORIGIN, v, { cls: "pc-green", width: 3, label: "v" });
+    plot.dot(v, { cls: "pc-green" });
+    if (phase(2)) {
+      const t = 3 * phase(2);
+      const q = V.scale(basis[0], Math.min(t, 2));
+      if (t > 1) plot.arrow(basis[0], q, { cls: "pc-blue", width: 3.5 });
+      if (t > 2) plot.arrow(q, V.sub(q, V.scale(basis[1], t - 2)), { cls: "pc-purple", width: 3.5 });
+      plot.dot(V.sub(q, V.scale(basis[1], Math.max(0, t - 2))), { cls: "pc-purple", r: 3 });
+    }
+    if (phase(3)) {
+      const image = above(v, -2 * phase(3));
+      plot.arrow(v, image, { cls: "pc-red", width: 3 });
+      plot.arrow(ORIGIN, image, { cls: "pc-green", dash: "4 4", label: "P(v)" });
+      plot.dot(image, { cls: "pc-green" });
+    }
+  }, { range: 2.9, view: [2.3, 0.48] });
 
   DEMOS["direct-split"] = (fig) => spaceLesson(fig, "איך מפרקים חץ לשני חלקים?", [
     ["היעד", "החץ הירוק מגיע לנקודה " + m("v = (−1, 2, 2)") + ". איך נגיע אליה בצעד על הרצפה ובצעד אנכי?"],

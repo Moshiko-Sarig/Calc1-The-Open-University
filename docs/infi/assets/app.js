@@ -955,6 +955,24 @@ document.querySelector("[data-skip]").addEventListener("click", (event) => {
 // The interactive demos (assets/demos.js), each linked to the note it lives in.
 const DEMO_GALLERY = [
   {
+    name: "matrix-columns",
+    title: "מחִצֵּי בסיס לעמודות",
+    text: "עוקבים אחרי קובייה שמשנה צורה ורואים איך כל חץ קובע עמודה במטריצה.",
+    sketch: `<path class="sk sk-gray sk-thin" d="M54 70 L22 49 L55 37 L87 58 Z M22 49 V14 L55 2 L87 23 V58 M55 2 V37"/><path class="sk sk-blue sk-bold" d="M54 70 L22 49"/><path class="sk sk-purple sk-bold" d="M54 70 L87 58"/><path class="sk sk-red sk-bold" d="M54 70 V35"/><path class="sk sk-graphite" d="M112 22 H106 V67 H112 M145 22 H151 V67 H145"/><path class="sk sk-blue sk-bold" d="M117 29 V60"/><path class="sk sk-purple sk-bold" d="M129 29 V60"/><path class="sk sk-red sk-bold" d="M141 29 V60"/>`
+  },
+  {
+    name: "matrix-order",
+    title: "סדר הכפל במרחב",
+    text: "משווים מתיחה ואחריה הטיה לאותן פעולות בסדר הפוך.",
+    sketch: `<path class="sk sk-gray" d="M109 68 V9 M109 68 L34 84 M109 68 L148 78"/><path class="sk sk-blue sk-bold" d="M92 64 L49 74 V14"/><path class="sk sk-red sk-bold" d="M92 64 V34 L49 44"/><circle class="sk-dot-red" cx="49" cy="44" r="4"/>`
+  },
+  {
+    name: "basis-change",
+    title: "אותו חץ בשני בסיסים",
+    text: "מחליפים וקטור בסיס ורואים איך מתארים את אותו יעד במקדמים חדשים.",
+    sketch: `<path class="sk sk-gray sk-thin" d="M19 65 L111 45 L145 65 L53 85 Z M83 64 V10"/><path class="sk sk-blue sk-bold" d="M83 64 L63 42 L43 20"/><path class="sk sk-purple sk-bold" d="M43 20 L21 25"/><path class="sk sk-green sk-bold" d="M83 64 L21 25"/><path class="sk sk-red" stroke-dasharray="4 3" d="M21 25 V65"/>`
+  },
+  {
     name: "kernel-image",
     title: "מהמרחב למישור",
     text: "עוקבים בתלת־ממד אחרי שלוש נקודות שנפגשות בהטלה ומגלים את הגרעין והתמונה.",
