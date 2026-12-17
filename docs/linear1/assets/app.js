@@ -35,6 +35,7 @@ function loadScript(src) {
     scriptRequests.set(src, new Promise((resolve, reject) => {
       const script = document.createElement("script");
       script.src = src;
+      script.async = false; // scripts asked for together run in order
       script.onload = () => {
         script.remove();
         resolve();
@@ -48,6 +49,15 @@ function loadScript(src) {
     }));
   }
   return scriptRequests.get(src);
+}
+
+// The demos, practice and exam code (window.COURSE_TOOLS in index.html).
+let toolsReady = false;
+
+function loadTools() {
+  return Promise.all((window.COURSE_TOOLS || []).map(loadScript)).then(() => {
+    toolsReady = true;
+  });
 }
 
 const isLoaded = (page) => typeof page.html === "string";
@@ -835,6 +845,12 @@ function updatePrimaryNav(view) {
   });
 }
 
+// What a route cannot be drawn without and is not here yet.
+function missingFor(next) {
+  if (!toolsReady && (next.view === "practice" || next.view === "exams")) return [loadTools];
+  return pagesForRoute(next).map((page) => () => loadPage(page));
+}
+
 // The pages whose HTML a route shows.
 function pagesForRoute(next) {
   const ids = next.view === "page" ? [next.id] : next.view === "practice" ? window.InfiStudy?.pagesFor(next) || [] : [];
@@ -856,7 +872,7 @@ function routeWhenLoaded(needed, options) {
   const spinner = setTimeout(() => {
     if (turn === routeTurn) replaceView(`<section class="loading-state" aria-busy="true" role="status"><span class="spinner" aria-hidden="true"></span><p>טוען את הדף…</p></section>`);
   }, 300);
-  Promise.all(needed.map(loadPage)).then(
+  Promise.all(needed.map((load) => load())).then(
     () => {
       clearTimeout(spinner);
       if (turn === routeTurn) route(options);
@@ -888,7 +904,7 @@ function route({ initial = false } = {}) {
   closeSearchPanel();
   closeDrawer(false);
 
-  const needed = pagesForRoute(next);
+  const needed = missingFor(next);
   if (needed.length) {
     routeWhenLoaded(needed, { initial });
     return;
@@ -1502,7 +1518,7 @@ function renderHome() {
           : ""
       }
 
-      ${window.InfiStudy && !hubs ? window.InfiStudy.homeSection() : ""}
+      ${hubs ? "" : `<div data-home-practice>${toolsReady ? window.InfiStudy.homeSection() : ""}</div>`}
 
       ${
         exam && !hubs
@@ -1537,21 +1553,40 @@ function renderHome() {
   typesetMath();
 }
 
-function unitNavigation(page) {
-  const links = groups
-    .filter((group) => isUnit(group) && group.gatewayId && pages.get(group.gatewayId))
-    .map((group) => {
-      const current = group.id === page.groupId;
-      return `<li><a href="${pageHref(pages.get(group.gatewayId))}"${current ? ' aria-current="true"' : ""}><span class="unit-navigation-number">${escapeHtml(group.title)}</span><span class="unit-navigation-name">${escapeHtml(group.subtitle || "")}</span></a></li>`;
-    })
-    .join("");
-  return links ? `<nav class="unit-navigation" aria-labelledby="unitNavigationTitle">
-    <p id="unitNavigationTitle">מעבר בין ${escapeHtml(words.units)}</p>
-    <ul>${links}</ul>
-  </nav>` : "";
+function mountTools() {
+  if (!toolsReady) return;
+  window.InfiDemos?.mount(app);
+  window.InfiStudy?.decorate(app);
+  window.InfiExams?.decorate(app);
+}
+
+// Whether the reader has touched the page since it was drawn.
+let readerMoved = false;
+for (const type of ["wheel", "touchmove", "pointerdown", "keydown"]) {
+  window.addEventListener(type, () => { readerMoved = true; }, { passive: true });
+}
+
+// The first view is drawn without the tools; this adds them to it.
+function addToolsToView() {
+  if (currentRoute.view === "home") {
+    const place = app.querySelector("[data-home-practice]");
+    if (place && !place.firstChild) place.innerHTML = window.InfiStudy.homeSection();
+  }
+  if (currentRoute.view !== "page" || !app.querySelector(".prose")) return;
+  // A demo that fills in above the reader must not push the text away.
+  const anchor = [...app.querySelectorAll(".prose :is(h2, h3, p, li)")].find((el) => el.getBoundingClientRect().top > header.offsetHeight);
+  const before = anchor?.getBoundingClientRect().top;
+  mountTools();
+  alignSheetGrid();
+  if (anchor && scrollY > 0) window.scrollBy({ top: anchor.getBoundingClientRect().top - before, behavior: "instant" });
+  const { id, section } = currentRoute;
+  typesetPage(() => {
+    if (section && !readerMoved && currentRoute.id === id) scrollToSection(section, false);
+  });
 }
 
 function renderPage(page, section) {
+  readerMoved = false;
   setTitle(page.navTitle);
   rememberPage(page.id);
   const group = groupById.get(page.groupId);
@@ -1581,7 +1616,6 @@ function renderPage(page, section) {
   app.innerHTML = `
     <div class="page-grid">
       <div class="page-rail">
-        ${page.id === gateway?.id ? unitNavigation(page) : ""}
         <details class="toc" data-toc hidden>
           <summary>בדף הזה ${icon("chevron")}</summary>
           <nav aria-label="תוכן הדף"><ol data-toc-list></ol></nav>
@@ -1638,17 +1672,16 @@ function renderPage(page, section) {
   decorateHeadings(page);
   buildToc(page);
   window.InfiSupport?.decorate(app, page);
-  window.InfiDemos?.mount(app);
-  window.InfiStudy?.decorate(app);
-  window.InfiExams?.decorate(app);
+  mountTools();
   mountLearningPath(page, group, gateway);
   mountPageMc();
   mountCalmWidgets();
   alignSheetGrid();
   app.querySelector("[data-toc-inline]")?.addEventListener("toggle", alignSheetGrid);
   app.querySelectorAll("details.callout").forEach((box) => box.addEventListener("toggle", alignSheetGrid));
+  leaveClosedFormulas();
   const partsState = pageParts;
-  typesetMath(() => {
+  typesetPage(() => {
     if (partsState !== pageParts) return;
     scrollToSection(section, false);
     if (partsState) partsState.typeset = true;
@@ -2811,6 +2844,45 @@ function typesetMath(after) {
   });
 }
 
+// A long page is typeset a section at a time, the part on screen first, so
+// the top is ready early and the page answers to scrolling in between.
+async function typesetPage(after) {
+  const prose = app.querySelector(".prose");
+  const sections = (box) => [...box.children].flatMap((el) => (el.matches(".note-part, .note-section") ? sections(el) : [el]));
+  const blocks = sections(prose).sort((a, b) => Boolean(inOtherPart(a)) - Boolean(inOtherPart(b)));
+  let aligned = false;
+  let started = performance.now();
+  for (const block of blocks) {
+    if (!/\\[([]/.test(block.textContent)) continue;
+    if (!(await queueTypeset([block])) || !prose.isConnected) return;
+    if (performance.now() - started < 30) continue;
+    if (!aligned && block.getBoundingClientRect().bottom > innerHeight) {
+      aligned = true;
+      alignSheetGrid();
+    }
+    await new Promise((resolve) => setTimeout(resolve));
+    started = performance.now();
+  }
+  if (prose.isConnected) typesetMath(after);
+}
+
+// Formulas in a closed box are typeset when it opens.
+function leaveClosedFormulas() {
+  app.querySelectorAll(".prose details:not([open]) > :not(summary)").forEach((el) => el.classList.add("mathjax_ignore"));
+}
+
+app.addEventListener("toggle", (event) => {
+  if (!event.target.open) return;
+  const waiting = [...event.target.children].filter((el) => el.classList.contains("mathjax_ignore"));
+  if (!waiting.length) return;
+  waiting.forEach((el) => el.classList.remove("mathjax_ignore"));
+  queueTypeset(waiting).then((done) => {
+    if (!done) return;
+    markWideFormulas();
+    alignSheetGrid();
+  });
+}, true);
+
 // Inline formulas cannot wrap; the few that are wider than the text column
 // become a scrollable line of their own on narrow screens. A formula glued to
 // its punctuation (.nobr) may run a few pixels into the ragged left margin,
@@ -3127,12 +3199,17 @@ window.addEventListener("infi:demo-resized", () => {
 renderTree();
 window.InfiSupport?.decorateTree();
 route({ initial: true });
+// After the first view is on screen. If this fails, practice and exams ask again.
+Promise.allSettled(missingFor(parseRoute()).map((load) => load())).then(() => requestAnimationFrame(() => setTimeout(() => {
+  const early = !toolsReady;
+  loadTools().then(() => early && addToolsToView()).catch(() => {});
+})));
 document.fonts?.ready?.then(() => alignSheetGrid());
 // MathJax loads asynchronously; whatever is on screen when it becomes ready
 // is typeset then (earlier requests found no MathJax and did nothing).
 window.addEventListener("infi:mathjax-ready", () => {
   const state = pageParts;
-  typesetMath(() => {
+  (currentRoute.view === "page" && app.querySelector(".prose") ? typesetPage : typesetMath)(() => {
     if (!state || state !== pageParts) return;
     state.typeset = true;
     settlePartsWhenReady();

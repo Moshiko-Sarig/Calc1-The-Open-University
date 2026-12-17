@@ -1075,10 +1075,10 @@ function renderIndexHtml() {
     THE_UNITS_AND_NOTES: `${course.words.units} ודפים`,
     FOOTER_NOTICE: course.footerNotice
   };
-  const scripts = course.scripts.map((name) => `    <script defer src="./assets/${name}"></script>\n`).join("");
+  const scripts = course.scripts.map((name) => `"./assets/${name}", `).join("");
   return fs
     .readFileSync(path.join(webAppDir, "index.html"), "utf8")
-    .replace(/^[ \t]*\{\{COURSE_SCRIPTS\}\}\r?\n/m, scripts)
+    .replace("{{COURSE_SCRIPTS}}", scripts)
     .replace(/\{\{([A-Z_]+)\}\}/g, (_, name) => tokens[name])
     .replace("./assets/content.js", "./assets/content-lite.js")
     // Each file's address carries its version, so after a deploy a browser
@@ -1479,7 +1479,7 @@ function firstParagraph(html) {
 // Topic sheets and exam-prep pages start a part at each h2; notes are packed by
 // height. The theorem list and pages tagged no-parts stay whole.
 function planParts(page) {
-  if (!course.features.parts) return null;
+  if (!course.features.parts || (course.partsOnly && !course.partsOnly.test(page.title))) return null;
   const tags = page.tags || [];
   if (tags.includes("no-parts")) return null;
   if (course.theoremListTitle && page.title.includes(course.theoremListTitle)) return null;

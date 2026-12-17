@@ -23,7 +23,6 @@
 
   --header-h: 60px;
   --nav-w: 288px;
-  --toc-w: 232px;
   --measure: 46rem;
   --note-w: 60rem; /* the sheet; --measure is for pages of plain text */
 
@@ -929,10 +928,6 @@ mark {
   align-items: start;
 }
 
-.page-grid:has(.unit-navigation) {
-  grid-template-columns: minmax(0, var(--measure)) var(--toc-w);
-}
-
 .note {
   grid-column: 1;
   grid-row: 1;
@@ -1095,58 +1090,6 @@ a.chip:hover {
   scrollbar-width: thin;
 }
 
-.unit-navigation {
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
-}
-
-.unit-navigation > p {
-  margin: 0 0 8px;
-  color: var(--ink);
-  font-size: var(--fs-s);
-  font-weight: 700;
-}
-
-.unit-navigation ul {
-  display: grid;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.unit-navigation a {
-  display: flex;
-  align-items: baseline;
-  align-content: center;
-  flex-wrap: wrap;
-  gap: 0 8px;
-  min-height: 44px;
-  padding: 6px 8px;
-  border-inline-start: 3px solid transparent;
-  border-radius: var(--radius-s);
-  background: var(--paper);
-  color: var(--accent);
-  font-size: var(--fs-xs);
-  text-decoration: none;
-}
-
-.unit-navigation a:hover,
-.unit-navigation a[aria-current="true"] {
-  background: var(--accent-soft);
-}
-
-.unit-navigation-number {
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.unit-navigation a[aria-current="true"] {
-  border-inline-start-color: var(--accent);
-}
-
 /* On a wide screen the contents list is one small button beside the sheet,
    and opens over the page. */
 .toc {
@@ -1154,7 +1097,7 @@ a.chip:hover {
   font-size: var(--fs-s);
 }
 
-.page-rail:not(:has(.unit-navigation)) {
+.page-rail {
   z-index: 5;
   overflow: visible;
 }
@@ -1199,15 +1142,6 @@ a.chip:hover {
   background: var(--surface);
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.14);
   scrollbar-width: thin;
-}
-
-.page-rail:has(.unit-navigation) .toc { margin-block-start: 12px; }
-
-.page-rail:has(.unit-navigation) .toc nav {
-  position: static;
-  width: auto;
-  max-height: none;
-  box-shadow: none;
 }
 
 .toc ol,
@@ -4566,39 +4500,16 @@ bdi {
 /* ---------- Responsive ------------------------------------------------------ */
 
 @media (max-width: 1240px) {
-  .page-grid,
-  .page-grid:has(.unit-navigation) {
-    grid-template-columns: minmax(0, var(--measure));
+  .page-grid {
+    grid-template-columns: minmax(0, var(--note-w));
   }
 
   .page-rail {
-    grid-column: 1;
-    position: static;
-    max-height: none;
-    overflow: visible;
-  }
-
-  .page-rail:not(:has(.unit-navigation)) {
     display: none;
   }
 
   .page-grid > .note {
     grid-row: auto;
-  }
-
-  .unit-navigation ul {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-
-  .unit-navigation-name {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 
   .toc {

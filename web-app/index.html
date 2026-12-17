@@ -76,10 +76,10 @@
     </script>
     <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
     <script defer src="./assets/content.js"></script>
-    {{COURSE_SCRIPTS}}
-    <script defer src="./assets/demos.js"></script>
-    <script defer src="./assets/study.js"></script>
-    <script defer src="./assets/exams.js"></script>
+    <script>
+      // Demos, practice and exams: app.js loads these after the first view is drawn.
+      window.COURSE_TOOLS = [{{COURSE_SCRIPTS}}"./assets/demos.js", "./assets/study.js", "./assets/exams.js"];
+    </script>
     <script defer src="./assets/support.js"></script>
     <script defer src="./assets/app.js"></script>
   </head>

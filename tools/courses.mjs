@@ -202,6 +202,8 @@ export const COURSES = [
     archiveDir: "linear1-archive",
     figuresDir: null,
     examsDir: null,
-    features: { exams: true, questionArchive: true }
+    features: { exams: true, questionArchive: true, parts: true },
+    // Only this note is long enough to be shown in parts (about 33 phone screens).
+    partsOnly: /^5\.2 /
   }
 ];

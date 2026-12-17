@@ -106,10 +106,11 @@ test("topic sheets start a part at every h2 that is long enough to stand alone",
   assert.deepEqual([...sheet.parts].sort((a, b) => h2s.indexOf(a) - h2s.indexOf(b)), sheet.parts);
 });
 
-test("linear1 has no parts", () => {
+test("in linear1 only 5.2 is long enough to be in parts", () => {
   const payload = readPayload("docs/linear1");
-  assert.equal(payload.course.features.parts, undefined);
-  assert.ok(payload.pages.every((page) => page.parts === undefined));
+  const inParts = payload.pages.filter((page) => page.parts);
+  assert.deepEqual(inParts.map((page) => page.title.split(" ")[0]), ["5.2"]);
+  assert.ok(inParts[0].parts.length >= 3);
 });
 
 test("every way to a heading opens the part that holds it", () => {
