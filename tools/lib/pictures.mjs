@@ -267,6 +267,77 @@ function coordinateRoute() {
     + math(230, 44, "L") + label(230, 170, "כפל במטריצה", "is-small") + label(140, 124, "מקדמים", "is-small") + label(290, 124, "רכיבים", "is-small") };
 }
 
+function rowRecipe() {
+  const rows = (x, y, values, order) => table(x, y, 48, values, (i) => order[i]);
+  const step = (y, values, swapped, note) => rows(20, y, values, ["first", "second"]) + rows(304, y, swapped, ["second", "first"])
+    + arrow([134, y + 48], [286, y + 48], "ink") + label(210, y + 34, note);
+  return { height: 270, body: step(34, [[1, 0], [0, 1]], [[0, 1], [1, 0]], "מחליפים שורות")
+    + math(68, 24, "I") + math(352, 24, "E")
+    + step(166, [[1, 2], [3, 4]], [[3, 4], [1, 2]], "כופלים ב-E משמאל")
+    + math(68, 156, "A") + math(352, 156, "EA") };
+}
+
+function oneAnswer() {
+  const bad = plane(50, 180, 38, [0, 3], [0, 4]);
+  const good = plane(262, 180, 38, [0, 3], [0, 4]);
+  const aside = ([x, y]) => [x + 8, y + 4];
+  const name = (p, x, y, text, cls) => math(p.at(x, 0)[0], p.at(0, y)[1], text, cls);
+  return { height: 238, body: bad.grid + good.grid
+    + arrow(good.at(0, 0), good.at(1, 0), "first") + arrow(good.at(1, 0), good.at(2, 1), "second") + arrow(good.at(2, 1), good.at(3, 2), "second")
+    + dot(good.at(3, 2), "result") + name(good, 2.75, 2.4, "(3,2)", "result")
+    + label(319, 208, "הפיכה") + label(319, 230, "דרך אחת לכל נקודה", "is-small")
+    + arrow(bad.at(0, 0), bad.at(1, 2), "first") + arrow(aside(bad.at(0, 0)), aside(bad.at(2, 4)), "second")
+    + dot(bad.at(3, 1), "result") + name(bad, 2.65, 0.4, "(3,1)", "result")
+    + label(107, 208, "לא הפיכה") + label(107, 230, "אין דרך אל (3,1)", "is-small") };
+}
+
+function areaFactor() {
+  const { at, grid } = plane(250, 150, 46, [0, 3], [0, 2]);
+  const from = plane(40, 150, 46, [0, 1], [0, 1]);
+  const square = (p, x, y) => area([p.at(x, y), p.at(x + 1, y), p.at(x + 1, y + 1), p.at(x, y + 1)], "result");
+  const cells = [0, 1].flatMap((y) => [0, 1, 2].map((x) => [x, y]));
+  return { height: 212, body: square(from, 0, 0) + from.grid + cells.map(([x, y]) => square({ at }, x, y)).join("") + grid
+    + arrow(from.at(0, 0), from.at(1, 0), "first") + arrow(from.at(0, 0), from.at(0, 1), "second")
+    + arrow(at(0, 0), at(3, 0), "first") + arrow(at(0, 0), at(0, 2), "second")
+    + cells.map(([x, y], i) => math(at(x + 0.5, 0)[0], at(0, y + 0.5)[1] + 6, i + 1, "result")).join("")
+    + math(from.at(0.5, 0)[0], from.at(0, 0.5)[1] + 6, "1", "result")
+    + arrow([116, 104], [216, 104], "ink") + math(at(1.5, 0)[0], 176, "3", "first") + math(at(0, 0)[0] - 16, at(0, 1)[1] + 6, "2", "second")
+    + label(63, 202, "שטח 1") + label(at(1.5, 0)[0], 202, "שטח 6") };
+}
+
+function oneSurvivor() {
+  const rows = [[2, 0, 1], [3, 5, 4], [1, 0, 6]];
+  const mark = (i, j) => i === 1 && j === 1 ? "second" : i === 1 || j === 1 ? "is-muted" : "result";
+  return { height: 224, body: table(14, 20, 50, rows, mark)
+    + arrow([184, 95], [236, 95], "ink") + math(262, 102, "5", "second") + math(284, 102, "·")
+    + table(300, 45, 50, [[2, 1], [1, 6]], () => "result")
+    + label(89, 206, "מוחקים שורה ועמודה") + math(330, 206, "5 · (12 - 1) = 55", "result") };
+}
+
+function rowMoves() {
+  const panel = (x, y, one, two, title, value) => {
+    const p = plane(x, y, 66, [0, 2], [0, 1]);
+    return area([p.at(0, 0), p.at(...one), p.at(one[0] + two[0], one[1] + two[1]), p.at(...two)], "result") + p.grid
+      + arrow(p.at(0, 0), p.at(...one), "first") + arrow(p.at(0, 0), p.at(...two), "second")
+      + label(x + 82, y + 28, title) + math(x + 14, y + 28, value, "result");
+  };
+  return { height: 244, body: panel(250, 86, [1, 0], [0, 1], "מתחילים", "1") + panel(38, 86, [0, 1], [1, 0], "מחליפים", "-1")
+    + panel(250, 206, [2, 0], [0, 1], "שורה פי 2", "2") + panel(38, 206, [1, 0], [1, 1], "מוסיפים שורה", "1") };
+}
+
+function sameStretch() {
+  const panel = (x, first, second, rows, note) => {
+    const p = plane(x, 110, 52, [0, 3], [0, 1]);
+    return area([p.at(0, 0), p.at(2, 0), p.at(2, 1), p.at(0, 1)], "result") + p.grid
+      + arrow(p.at(1, 0), p.at(2, 0), "result is-dashed")
+      + arrow(p.at(0, 0), p.at(...first), "first") + arrow(p.at(0, 0), p.at(...second), "second")
+      + table(x + 30, 134, 48, rows, (i, j) => j ? "second" : "first") + label(x + 78, 258, note, "is-small");
+  };
+  return { height: 270, body: label(210, 30, "אותה פעולה: הרוחב נמתח פי 2")
+    + panel(20, [1, 0], [0, 1], [[2, 0], [0, 1]], "הרוחב ראשון בבסיס")
+    + panel(244, [0, 1], [1, 0], [[1, 0], [0, 2]], "הרוחב שני בבסיס") };
+}
+
 const PICTURES = {
   "combination-walk": [combinationWalk, "שלושה צעדי a ימינה ושני צעדי b למעלה מגיעים לנקודה (3,2).", "צירוף לינארי הוא הליכה: שלושה צעדי a, שני צעדי b, והחץ המקווקו הוא הקיצור."],
   "dependent-arrow": [dependentArrow, "משמאל a ו-b על אותו ישר. מימין a ו-b בכיוונים שונים ופורשים מישור.", "משמאל b ממשיך באותו כיוון של a. מימין הוא פותח כיוון חדש, ואפשר להגיע לכל המישור. (b מוזז מעט כדי שיראו את שניהם.)"],
@@ -287,7 +358,13 @@ const PICTURES = {
   "same-recipe": [sameRecipe, "משמאל הולכים שלוש פעמים 1 ופעמיים x. מימין שלוש פעמים (2,1) ופעמיים (0,3), ומגיעים ל-(6,9).", "מספיק לדעת לאן הולך כל איבר בבסיס. את המקדמים לוקחים מהקלט ומשתמשים בהם גם בפלט."],
   "matching": [matching, "שלוש התאמות: אחת שבה לכל קלט פלט משלו, אחת שבה שני קלטים מגיעים לאותו פלט, ואחת שבה פלט נשאר בלי מקור.", "הקלטים משמאל והפלטים מימין. באיזומורפיזם אפשר לחזור מכל פלט בלי לנחש. (הנקודות הן סקיצה של הרעיון, לא מרחבים שלמים.)"],
   "undo-shift": [undoShift, "T מזיזה את (5,2) ל-(7,2) ו-S מחזירה את (7,2) ל-(5,2).", "הגובה 2 לא השתנה, ולכן אנחנו יודעים בדיוק כמה להחזיר שמאלה."],
-  "coordinate-route": [coordinateRoute, "מהפולינום 2-x+3x² אפשר להפעיל L ישירות, או לעבור למקדמים (2,-1,3) ולכפול במטריצה. בשתי הדרכים מתקבל (2,4).", "את הפולינום עצמו לא כופלים במטריצה. כופלים את רשימת המקדמים שלו, ומגיעים לאותה תשובה."]
+  "coordinate-route": [coordinateRoute, "מהפולינום 2-x+3x² אפשר להפעיל L ישירות, או לעבור למקדמים (2,-1,3) ולכפול במטריצה. בשתי הדרכים מתקבל (2,4).", "את הפולינום עצמו לא כופלים במטריצה. כופלים את רשימת המקדמים שלו, ומגיעים לאותה תשובה."],
+  "row-recipe": [rowRecipe, "למעלה מחליפים את שורות מטריצת היחידה ומקבלים את E. למטה כופלים את A ב-E משמאל, ושורות A מתחלפות.", "מה שעשינו ל-I כדי לקבל את E, זה מה ש-E עושה ל-A. עקבו אחרי צבעי השורות."],
+  "one-answer": [oneAnswer, "מימין עמודות (1,0) ו-(1,1) שמגיעות אל (3,2) בדרך אחת. משמאל עמודות (1,2) ו-(2,4) על אותו ישר, והנקודה (3,1) מחוץ לו.", "החצים הם עמודות המטריצה. מימין אפשר להגיע לכל נקודה ובדרך אחת. משמאל שני החצים תקועים על אותו ישר."],
+  "area-factor": [areaFactor, "ריבוע ששטחו 1 נמתח פי 3 לרוחב ופי 2 לגובה ונהיה מלבן של שש משבצות.", "משבצת אחת נהייתה שש. לכן הדטרמיננטה של המתיחה הזאת היא 6."],
+  "one-survivor": [oneSurvivor, "מטריצה מסדר 3 שהעמודה האמצעית שלה היא 0, 5, 0. מוחקים את השורה והעמודה של 5 ונשאר המינור עם השורות (2,1) ו-(1,6). התוצאה 55.", "בעמודה האמצעית רק ה-5 לא אפס. לכן נשאר לחשב מינור אחד במקום שלושה."],
+  "row-moves": [rowMoves, "ארבעה ציורים של השטח בין שתי שורות: בהתחלה 1, אחרי החלפה מינוס 1, אחרי כפל שורה ב-2 השטח 2, ואחרי הוספת שורה השטח נשאר 1.", "החצים הם שורות המטריצה והמספר הוא הדטרמיננטה. החלפה הופכת את הסימן, כפל שורה מגדיל את השטח, והוספת שורה רק מטה אותו בלי לשנות את גודלו."],
+  "same-stretch": [sameStretch, "אותה מתיחה לרוחב מצוירת פעמיים. כשכיוון הרוחב ראשון בבסיס המספר 2 בעמודה הראשונה, וכשהוא שני המספר 2 בעמודה השנייה.", "הציור לא השתנה, רק סדר החצים בבסיס. לכן ה-2 עבר מקום, ושתי המטריצות דומות."]
 };
 
 export const PICTURE_NAMES = Object.keys(PICTURES);

@@ -13,7 +13,9 @@ const PLACES = {
   "7.3": "scaled-lines", "7.6": "union-or-sum", "8.2": "missing-or-extra", "8.5": "rank-count",
   "9.1": "two-routes", "9.3": "kernel-lines",
   "7.5": "span-line", "8.3": "same-size", "9.4": "same-recipe", "9.5": "matching", "9.9": "undo-shift",
-  "10.2": "coordinate-route"
+  "10.2": "coordinate-route",
+  "3.9": "row-recipe", "3.10": "one-answer", "4.1": "area-factor", "4.2": "one-survivor", "4.3": "row-moves",
+  "10.7": "same-stretch"
 };
 
 test("every picture is placed once, in the section it explains", () => {
