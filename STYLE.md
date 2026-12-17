@@ -78,3 +78,5 @@ Same tone and boxes. In addition:
 ## Do not
 - Do not run git, do not commit, do not run the build (the lead will). Do not edit files outside your assigned folders.
 - Do not touch the two pilot pages.
+
+- **Quotes.** Use high Hebrew quotes on both sides: ״כך״. Never the low-high pair (U+201E, U+201D). Hyphens are plain (-), never the high Hebrew one (U+05BE).

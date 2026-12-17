@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { COURSES, SITE } from "./courses.mjs";
+import { KEPT_CARD_IDS } from "./lib/card-ids.mjs";
 import { compareNumbers, NUMBER_KEY_SOURCE, NUMBER_SOURCE, numberFromKey, numberKey } from "./lib/numbers.mjs";
 import { groupParts, pageBlocks, PHONE_SCREEN } from "./lib/parts.mjs";
 import { renderPicture } from "./lib/pictures.mjs";
@@ -902,8 +903,9 @@ function collectFlashcards(page, body, resolver) {
     if (heading) unit = heading[1].match(new RegExp(`${course.unitWord}\\s*(\\d+)`))?.[1] || "";
     const card = line.match(FLASHCARD_LINE);
     if (!card) continue;
+    const id = `fc-${hashText(card[1].trim())}`;
     cards.push({
-      id: `fc-${hashText(card[1].trim())}`,
+      id: KEPT_CARD_IDS[id] || id,
       unit: unit ? `unit-${unit}` : "",
       frontHtml: renderInline(card[1].trim(), resolver),
       backHtml: renderInline(card[2].trim(), resolver),

@@ -58,7 +58,7 @@
     const years = [...new Set(data.exams.map((e) => e.year))].sort((a, b) => b - a);
     root.innerHTML = `<section class="archive"><h1>מבחנים ומטלות</h1>
       <p>${data.summary.exams} מבחנים · ${data.summary.assignments} מטלות · ${data.summary.questions} שאלות וסעיפים</p>
-      <p class="archive-meta">פתרונות מצורפים ל־${data.summary.withSolutions} שאלות וסעיפים. ל־5 המטלות של 2027א לא צורפו פתרונות.</p>
+      <p class="archive-meta">פתרונות מצורפים ל-${data.summary.withSolutions} שאלות וסעיפים. ל-5 המטלות של 2027א לא צורפו פתרונות.</p>
       <form class="archive-filters" role="search" aria-label="סינון שאלות">
         <label>סוג<select name="kind">${options([['', 'הכול'], ['exam', 'מבחנים'], ['maman', 'מטלות']], selected('kind'))}</select></label>
         <label>שנה<select name="year">${options([['', 'כל השנים'], ...years.map((y) => [y, y])], selected('year'))}</select></label>

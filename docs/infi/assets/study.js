@@ -909,7 +909,7 @@
         <header class="practice-head">
           <p class="practice-kicker">לפני הבחינה</p>
           <h1 id="pageTitle" tabindex="-1">תרגול</h1>
-          <p class="practice-lead">כרטיסי חזרה עם חזרה מרווחת${list.length ? `, ופאזל הוכחה לכל אחד מ־${list.length} המשפטים ${esc(course.theoremListLabel)}. בכל הוכחה בדפים יש גם כפתור "שלב אחר שלב"` : ""}. ההתקדמות נשמרת בדפדפן הזה.</p>
+          <p class="practice-lead">כרטיסי חזרה עם חזרה מרווחת${list.length ? `, ופאזל הוכחה לכל אחד מ-${list.length} המשפטים ${esc(course.theoremListLabel)}. בכל הוכחה בדפים יש גם כפתור "שלב אחר שלב"` : ""}. ההתקדמות נשמרת בדפדפן הזה.</p>
         </header>
         <ul class="hub-tools" aria-label="כלי התרגול">
           <li class="hub-tool">
@@ -1014,7 +1014,7 @@
       list.length
         ? door({
             title: "פאזלי הוכחה",
-            text: `מסדרים את שלבי ההוכחה של כל אחד מ־${list.length} ${esc(words.theTheorems)}. כל טעות נספרת, ויש רמז כשנתקעים.`,
+            text: `מסדרים את שלבי ההוכחה של כל אחד מ-${list.length} ${esc(words.theTheorems)}. כל טעות נספרת, ויש רמז כשנתקעים.`,
             big: `<strong>${solved}</strong> מתוך ${list.length}`,
             href: "#/practice/proofs",
             action: "לרשימת המשפטים"

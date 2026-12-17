@@ -975,7 +975,7 @@ const DEMO_GALLERY = [
   {
     name: "kernel-image",
     title: "מהמרחב למישור",
-    text: "עוקבים בתלת־ממד אחרי שלוש נקודות שנפגשות בהטלה ומגלים את הגרעין והתמונה.",
+    text: "עוקבים בתלת-ממד אחרי שלוש נקודות שנפגשות בהטלה ומגלים את הגרעין והתמונה.",
     sketch: `<path class="sk sk-blue" d="M12 51 L102 32 L148 54 L58 76 Z M35 62 L125 43 M57 42 L103 65"/><path class="sk sk-red" stroke-dasharray="4 3" d="M80 9 V84"/><path class="sk sk-green" d="M114 10 V43 l-4 -6 M114 43 l4 -6"/><circle class="sk-dot-green" cx="114" cy="10" r="4"/><circle class="sk-dot-green" cx="114" cy="46" r="4"/>`
   },
   {
@@ -1092,7 +1092,7 @@ const DEMO_GALLERY = [
   {
     name: "uniform",
     title: "רציפות במידה שווה",
-    text: "איך δ מתכווץ כש־x₀ גדל, ומה משפט קנטור מבטיח.",
+    text: "איך δ מתכווץ כש-x₀ גדל, ומה משפט קנטור מבטיח.",
     sketch: `<rect class="sk-band-red" x="0" y="28" width="160" height="14"/><rect class="sk-band-blue" x="116" y="0" width="10" height="90"/><path class="sk sk-graphite sk-thin" d="M4 84 H156"/><path class="sk sk-blue" d="M10 82 C70 82 112 58 152 4"/><path class="sk sk-green sk-bold" d="M116 39 L126 31"/>`
   },
   {
@@ -1457,7 +1457,7 @@ function renderPage(page, section) {
   const meta = [
     group ? `<span class="chip" style="--c:${groupColor(group.id)}"><span class="chip-dot" aria-hidden="true"></span>${escapeHtml(isUnit(group) ? `${words.unit} ${group.number}` : group.title)}</span>` : "",
     page.unitVolume ? `<span class="chip chip-volume">${icon("book")} ${escapeHtml(page.unitVolume)}</span>` : "",
-    `<span class="chip">${icon("clock")} כ־${page.readMinutes} דקות לימוד</span>`,
+    `<span class="chip">${icon("clock")} כ-${page.readMinutes} דקות לימוד</span>`,
     page.hasExamTheorem && data.examListPageId ? `<a class="chip chip-exam" href="${pageHref(pages.get(data.examListPageId))}">${icon("star")} כולל ${escapeHtml(words.theoremFromList)}</a>` : ""
   ].join("");
 
@@ -2382,7 +2382,7 @@ function renderGroup(group) {
             (page) => `<li><a class="group-row" href="${pageHref(page)}">
               <strong>${escapeHtml(page.navTitle)}${page.hasExamTheorem ? ` ${icon("star", "icon tree-star")}<span class="visually-hidden">(כולל ${escapeHtml(words.theoremFromList)})</span>` : ""}</strong>
               ${blurb(page) ? `<span>${escapeHtml(blurb(page))}</span>` : ""}
-              <small>${icon("clock")} כ־${page.readMinutes} דקות${window.InfiSupport?.statusLabel?.(page.id) ? ` · ${escapeHtml(window.InfiSupport.statusLabel(page.id))}` : ""}</small>
+              <small>${icon("clock")} כ-${page.readMinutes} דקות${window.InfiSupport?.statusLabel?.(page.id) ? ` · ${escapeHtml(window.InfiSupport.statusLabel(page.id))}` : ""}</small>
             </a></li>`
           )
           .join("")}
@@ -2413,7 +2413,7 @@ function renderAbout() {
         <h2 id="about-exam">שימוש בבחינה</h2>
         <p>${escapeHtml(course.examUseNote)}</p>
         <h2 id="about-build">עדכון אחרון</h2>
-        <p>האתר נבנה מקובצי הלימוד ב־${escapeHtml(new Date(data.generatedAt).toLocaleDateString("he-IL", { day: "numeric", month: "long", year: "numeric" }))}.</p>
+        <p>האתר נבנה מקובצי הלימוד ב-${escapeHtml(new Date(data.generatedAt).toLocaleDateString("he-IL", { day: "numeric", month: "long", year: "numeric" }))}.</p>
       </div>
     </div>`;
 }
@@ -2918,7 +2918,7 @@ function showPreview(link) {
   if (!slug && page.id === currentRoute.id) return;
   const section = slug ? sectionPreview(page, slug) : null;
   const group = groups.find((item) => item.id === page.groupId);
-  const meta = [groupHeading(group), section ? page.navTitle : page.readMinutes ? `כ־${page.readMinutes} דקות לימוד` : ""]
+  const meta = [groupHeading(group), section ? page.navTitle : page.readMinutes ? `כ-${page.readMinutes} דקות לימוד` : ""]
     .filter(Boolean)
     .map(escapeHtml)
     .join(" · ");

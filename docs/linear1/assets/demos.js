@@ -634,7 +634,7 @@
     describe() {
       const lead = this.caption ? `${this.caption}. ` : "";
       const body = this.camera.flat
-        ? "תמונה שטוחה, דו־ממדית, של המישור: ציר x לרוחב וציר y לגובה, בלי ציר z. היא אינה מסתובבת."
+        ? "תמונה שטוחה, דו-ממדית, של המישור: ציר x לרוחב וציר y לגובה, בלי ציר z. היא אינה מסתובבת."
         : "תרשים במרחב. גררו אותו, או השתמשו במקשי החיצים, כדי לסובב אותו.";
       this.canvas.setAttribute("aria-label", `${lead}${body}`);
       this.canvas.classList.toggle("is-flat", this.camera.flat);
@@ -905,7 +905,7 @@
       onMode(camera.flat);
     }, "demo-mode");
     function sync() {
-      mode.textContent = camera.flat ? "תלת־ממד" : "דו־ממד";
+      mode.textContent = camera.flat ? "תלת-ממד" : "דו-ממד";
       mode.setAttribute("aria-pressed", String(camera.flat));
       hint.textContent = camera.flat ? "תמונה שטוחה של המישור: x לרוחב, y לגובה." : "גררו את התרשים כדי לסובב אותו.";
       for (const el of turning) el.style.display = camera.flat ? "none" : "";
@@ -1526,7 +1526,7 @@
   // Chapters 7–9 revisit the same point, the same line and the same plane.
   // Scrubbing and playback use identical coordinates, including at the stops.
   function spaceLesson(fig, title, steps, paint, { range = 3.7, view = HOME_VIEW } = {}) {
-    const ui = frame(fig, title, "תלת־ממד");
+    const ui = frame(fig, title, "תלת-ממד");
     const plot = new Plot3D(ui.plotHost, { range, rows: 17, camera: new Camera3D(view) });
     let time = 0;
     let active = -1;
@@ -1609,9 +1609,9 @@
     }
     const lesson = spaceLesson(fig, "איך חץ הופך לעמודה?", [
       ["בסיס", "שלושת חִצֵּי היחידה מסומנים בצבעי העמודות. כרגע כל חץ נשאר במקומו ומתקבלת מטריצת היחידה."],
-      ["עמודה ראשונה", "מוסיפים לגובה את ערך x. החץ הכחול עולה מ־" + m("(1, 0, 0)") + " אל " + m("(1, 0, 1)") + ". עקבו אחרי הכניסה התחתונה בעמודה הראשונה."],
+      ["עמודה ראשונה", "מוסיפים לגובה את ערך x. החץ הכחול עולה מ-" + m("(1, 0, 0)") + " אל " + m("(1, 0, 1)") + ". עקבו אחרי הכניסה התחתונה בעמודה הראשונה."],
       ["שאר העמודות", "בחצים הסגול והאדום " + m("x = 0") + ". הם נשארים במקום. קווי העזר מראים את הצורה שקיבלה קוביית היחידה."],
-      ["קלט חדש", "החץ הירוק מתחיל ב־" + m("(2, −1, 0)") + ". פעמיים העמודה הכחולה פחות הסגולה נותנות " + m("(2, −1, 2)") + "."]
+      ["קלט חדש", "החץ הירוק מתחיל ב-" + m("(2, −1, 0)") + ". פעמיים העמודה הכחולה פחות הסגולה נותנות " + m("(2, −1, 2)") + "."]
     ], (plot, phase) => {
       const basis = shearBasis(phase(1));
       basis.forEach((column, j) => column.forEach((value, i) => {
@@ -1647,8 +1647,8 @@
 
   DEMOS["matrix-order"] = (fig) => spaceLesson(fig, "מה משתנה כשמחליפים סדר?", [
     ["התחלה", "שני המסלולים יוצאים מהנקודה " + m("v = (1, −1, 0)") + ". הפעולה S מכפילה את x והפעולה T מוסיפה את x לגובה."],
-    ["מתיחה", "במסלול הכחול מפעילים תחילה את S. הרכיב הראשון גדל מ־1 ל־2. מגיעים ל־" + m("(2, −1, 0)") + "."],
-    ["אחר כך הטיה", "עכשיו T מוסיפה לגובה את הערך הנוכחי של x. המסלול הכחול מסתיים ב־" + m("TS(v) = (2, −1, 2)") + "."],
+    ["מתיחה", "במסלול הכחול מפעילים תחילה את S. הרכיב הראשון גדל מ-1 ל-2. מגיעים ל-" + m("(2, −1, 0)") + "."],
+    ["אחר כך הטיה", "עכשיו T מוסיפה לגובה את הערך הנוכחי של x. המסלול הכחול מסתיים ב-" + m("TS(v) = (2, −1, 2)") + "."],
     ["בסדר הפוך", "באדום T פועלת כשעדיין " + m("x = 1") + ". אחריה S משנה רק את x. נקבל " + m("ST(v) = (2, −1, 1)") + ", יחידה אחת נמוך יותר."]
   ], (plot, phase) => {
     const start = [1, -1, 0];
@@ -1702,7 +1702,7 @@
 
   DEMOS["direct-split"] = (fig) => spaceLesson(fig, "איך מפרקים חץ לשני חלקים?", [
     ["היעד", "החץ הירוק מגיע לנקודה " + m("v = (−1, 2, 2)") + ". איך נגיע אליה בצעד על הרצפה ובצעד אנכי?"],
-    ["במישור", "החץ הכחול מוביל ל־" + m("u = (−1, 2, 0)") + ". נשארו בדיוק שתי יחידות לגובה."],
+    ["במישור", "החץ הכחול מוביל ל-" + m("u = (−1, 2, 0)") + ". נשארו בדיוק שתי יחידות לגובה."],
     ["לגובה", "מוסיפים את החץ האדום " + m("w = (0, 0, 2)") + " מקצה החץ הכחול. הגענו לקצה הירוק."],
     ["הפירוק", "העתקנו את החץ האדום גם לראשית. " + m("v = u + w") + ". רק האפס נמצא גם במישור הכחול וגם על הציר האדום."]
   ], (plot, phase) => {
@@ -3829,7 +3829,7 @@
     for (let d = 2; d * d <= LIMIT; d += 1) if (sieve[d]) for (let k = d * d; k <= LIMIT; k += d) sieve[k] = false;
     const gcd = (a, b) => (b === 0 ? a : gcd(b, a % b));
 
-    const modulus = choice("מחלקים ב־", MODULI.map(String), (index) => {
+    const modulus = choice("מחלקים ב-", MODULI.map(String), (index) => {
       state.modulus = MODULI[index];
       state.residue = 1;
       residue.range(0, state.modulus - 1, 1);
@@ -3861,7 +3861,7 @@
       const shared = gcd(k, r);
       const head = `הכחולים הם המספרים עם שארית ${m(r)} בחלוקה ל-${m(k)}: ${m(members.slice(0, 4).join(", "))} וכן הלאה.`;
       const few = inside.length === 0 ? "אין ביניהם אף ראשוני" : `הראשוני היחיד ביניהם הוא ${m(inside[0])}`;
-      if (shared > 1) ui.say(`${head} כולם מתחלקים ב-${m(shared)}, ולכן ${few}. ${state.primes ? `<strong>הזרוע ${inside.length ? "כמעט " : ""}נעלמה.</strong>` : "סמנו „להשאיר רק ראשוניים” וראו מה קורה לזרוע."}`);
+      if (shared > 1) ui.say(`${head} כולם מתחלקים ב-${m(shared)}, ולכן ${few}. ${state.primes ? `<strong>הזרוע ${inside.length ? "כמעט " : ""}נעלמה.</strong>` : "סמנו ״להשאיר רק ראשוניים״ וראו מה קורה לזרוע."}`);
       else ui.say(`${head} ל-${m(r)} ול-${m(k)} אין מחלק משותף גדול מ-1, ויש בזרוע הזאת ${m(inside.length)} ראשוניים עד ${m(N)}. ${state.primes ? "<strong>הזרוע נשארה.</strong>" : ""}`);
     }
 
@@ -4563,7 +4563,7 @@
       { name: "eˣ ↔ ln x", f: Math.exp, lo: -4, hi: 1.6, t: 1, note: `התחום של ${m("ln")} הוא הטווח של ${m("eˣ")}: המספרים החיוביים בלבד.` },
       { name: "x² (x ≥ 0) ↔ √x", f: (x) => x * x, lo: 0, hi: 2.05, t: 1.5, note: `צמצמנו את ${m("x²")} ל-${m("x ≥ 0")}, ושם היא עולה ולכן הפיכה.` },
       { name: "x² על כל הישר", f: (x) => x * x, lo: -2.05, hi: 2.05, tMin: 0.5, t: 1.5, broken: true },
-      { name: "sin x ↔ arcsin x", f: Math.sin, lo: -Math.PI / 2, hi: Math.PI / 2, t: 1, note: `הסינוס אינו חד־חד־ערכי על כל הישר, ולכן מצמצמים אותו לקטע ${m("[−π/2, π/2]")}. שם ההפוכה שלו היא ${m("arcsin")}.` },
+      { name: "sin x ↔ arcsin x", f: Math.sin, lo: -Math.PI / 2, hi: Math.PI / 2, t: 1, note: `הסינוס אינו חד-חד-ערכי על כל הישר, ולכן מצמצמים אותו לקטע ${m("[−π/2, π/2]")}. שם ההפוכה שלו היא ${m("arcsin")}.` },
       { name: "tan x ↔ arctan x", f: Math.tan, lo: -1.33, hi: 1.33, t: 1, note: `האסימפטוטות האנכיות של ${m("tan")} ב-${m("±π/2")} הופכות לאסימפטוטות אופקיות של ${m("arctan")}.` },
       { name: "x³ ↔ ∛x", f: (x) => x ** 3, lo: -1.6, hi: 1.6, t: 1.2, note: `${m("x³")} עולה על כל הישר, ולכן אין צורך לצמצם את התחום.` }
     ];
