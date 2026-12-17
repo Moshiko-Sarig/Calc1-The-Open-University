@@ -338,6 +338,66 @@ function sameStretch() {
     + panel(244, [0, 1], [1, 0], [[1, 0], [0, 2]], "הרוחב שני בבסיס") };
 }
 
+function sameCrossing() {
+  const panel = (x) => plane(x, 176, 38, [0, 4], [0, 4]);
+  const [before, after] = [panel(30), panel(238)];
+  const name = (p, x, y, text, cls) => math(p.at(x, 0)[0], p.at(0, y)[1], text, cls);
+  return { height: 232, body: before.grid + after.grid
+    + [before, after].map((p) => line(p.at(0, 3), p.at(3, 0), "first is-wide")).join("")
+    + line(before.at(0, 0), before.at(2, 4), "second is-wide") + line(after.at(0, 2), after.at(4, 2), "second is-wide")
+    + [before, after].map((p) => dot(p.at(1, 2), "result") + name(p, 1.75, 2.25, "(1,2)", "result") + name(p, 3.1, 0.7, "x+y=3", "first")).join("")
+    + name(before, 2.95, 3.5, "2x-y=0", "second") + name(after, 3.4, 2.25, "y=2", "second")
+    + label(106, 214, "לפני הדירוג") + label(314, 214, "אחרי הדירוג") };
+}
+
+function throughZero() {
+  const panel = (x) => plane(x, 98, 38, [-2, 2], [-2, 2]);
+  const [many, one] = [panel(106), panel(314)];
+  const name = (p, x, y, text, cls) => math(p.at(x, 0)[0], p.at(0, y)[1], text, cls);
+  const aside = ([x, y]) => [x + 4, y - 4];
+  return { height: 238, body: many.grid + one.grid
+    + line(one.at(-2, 2), one.at(2, -2), "first is-wide") + line(one.at(-2, -2), one.at(2, 2), "second is-wide") + dot(one.at(0, 0), "result")
+    + name(one, -1.1, -1.75, "x-y=0", "second") + name(one, -0.9, 1.6, "x+y=0", "first")
+    + line(many.at(-2, 2), many.at(2, -2), "first is-wide") + line(aside(many.at(-2, 2)), aside(many.at(2, -2)), "second is-wide")
+    + [-1, 0, 1].map((t) => dot(many.at(-t, t), "result")).join("")
+    + name(many, -1, -0.95, "x+y=0", "first") + name(many, 1, 0.85, "2x+2y=0", "second")
+    + label(314, 206, "רק האפס") + label(314, 228, "הישרים נפגשים פעם אחת", "is-small")
+    + label(106, 206, "יש עוד פתרונות") + label(106, 228, "שני הישרים הם אותו ישר", "is-small") };
+}
+
+function clockSteps() {
+  const at = (hour, radius) => [210 + radius * Math.sin(hour * 2 * Math.PI / 5), 128 - radius * Math.cos(hour * 2 * Math.PI / 5)];
+  const color = { 3: "first", 2: "result" };
+  return { height: 262, body: [0, 1, 2, 3, 4].map((hour) => {
+    const [x, y] = at(hour, 84);
+    const cls = color[hour] || "";
+    return `<rect class="pic-cell ${cls}" x="${round(x - 21)}" y="${round(y - 21)}" width="42" height="42" rx="21"/>` + math(x, y + 6, hour, cls);
+  }).join("")
+    + [3, 4, 5, 6].map((hour, i) => {
+      const [from, to] = [at(hour + 0.28, 84), at(hour + 0.72, 84)];
+      const [x, y] = at(hour + 0.5, 100);
+      return arrow(from, to, "second") + math(x, y + 6, `+${i + 1}`, "second");
+    }).join("")
+    + math(210, 130, "3+4=7") + math(210, 154, "7 → 2", "result") + label(72, 226, "מתחילים ב-3") + label(350, 226, "נוחתים על 2") };
+}
+
+function complexAddress() {
+  const { at, grid } = plane(90, 190, 56, [0, 4], [0, 3]);
+  return { height: 238, body: grid + arrow(at(0, 0), at(3, 0), "first") + arrow(at(3, 0), at(3, 2), "second") + dot(at(3, 2), "result")
+    + math(at(1.5, 0)[0], 216, "Re z = 3", "first") + math(at(3.6, 0)[0] + 16, at(0, 0.95)[1], "Im z = 2", "second")
+    + math(at(3, 0)[0], at(0, 2.3)[1], "z = 3+2i", "result") };
+}
+
+function mirrorImage() {
+  const { at, grid } = plane(70, 136, 36, [0, 6], [-3, 3]);
+  return { height: 272, body: grid + line(at(4, 3), at(4, -3), "ink is-dashed")
+    + arrow(at(0, 0), at(4, 3), "first") + arrow(at(0, 0), at(4, -3), "second")
+    + dot(at(4, 3), "first") + dot(at(4, -3), "second")
+    + math(at(5.4, 0)[0], at(0, 2.8)[1], "z = 4+3i", "first") + math(at(5.4, 0)[0], at(0, -3)[1], "z̄ = 4-3i", "second")
+    + math(at(1.6, 0)[0], at(0, 1.75)[1], "5", "result") + math(at(1.6, 0)[0], at(0, -2.1)[1], "5", "result")
+    + label(354, 140, "הציר הממשי: המראה", "is-small") };
+}
+
 const PICTURES = {
   "combination-walk": [combinationWalk, "שלושה צעדי a ימינה ושני צעדי b למעלה מגיעים לנקודה (3,2).", "צירוף לינארי הוא הליכה: שלושה צעדי a, שני צעדי b, והחץ המקווקו הוא הקיצור."],
   "dependent-arrow": [dependentArrow, "משמאל a ו-b על אותו ישר. מימין a ו-b בכיוונים שונים ופורשים מישור.", "משמאל b ממשיך באותו כיוון של a. מימין הוא פותח כיוון חדש, ואפשר להגיע לכל המישור. (b מוזז מעט כדי שיראו את שניהם.)"],
@@ -364,7 +424,12 @@ const PICTURES = {
   "area-factor": [areaFactor, "ריבוע ששטחו 1 נמתח פי 3 לרוחב ופי 2 לגובה ונהיה מלבן של שש משבצות.", "משבצת אחת נהייתה שש. לכן הדטרמיננטה של המתיחה הזאת היא 6."],
   "one-survivor": [oneSurvivor, "מטריצה מסדר 3 שהעמודה האמצעית שלה היא 0, 5, 0. מוחקים את השורה והעמודה של 5 ונשאר המינור עם השורות (2,1) ו-(1,6). התוצאה 55.", "בעמודה האמצעית רק ה-5 לא אפס. לכן נשאר לחשב מינור אחד במקום שלושה."],
   "row-moves": [rowMoves, "ארבעה ציורים של השטח בין שתי שורות: בהתחלה 1, אחרי החלפה מינוס 1, אחרי כפל שורה ב-2 השטח 2, ואחרי הוספת שורה השטח נשאר 1.", "החצים הם שורות המטריצה והמספר הוא הדטרמיננטה. החלפה הופכת את הסימן, כפל שורה מגדיל את השטח, והוספת שורה רק מטה אותו בלי לשנות את גודלו."],
-  "same-stretch": [sameStretch, "אותה מתיחה לרוחב מצוירת פעמיים. כשכיוון הרוחב ראשון בבסיס המספר 2 בעמודה הראשונה, וכשהוא שני המספר 2 בעמודה השנייה.", "הציור לא השתנה, רק סדר החצים בבסיס. לכן ה-2 עבר מקום, ושתי המטריצות דומות."]
+  "same-stretch": [sameStretch, "אותה מתיחה לרוחב מצוירת פעמיים. כשכיוון הרוחב ראשון בבסיס המספר 2 בעמודה הראשונה, וכשהוא שני המספר 2 בעמודה השנייה.", "הציור לא השתנה, רק סדר החצים בבסיס. לכן ה-2 עבר מקום, ושתי המטריצות דומות."],
+  "same-crossing": [sameCrossing, "לפני הדירוג הישרים x+y=3 ו-2x-y=0 נחתכים ב-(1,2). אחרי הדירוג הישרים x+y=3 ו-y=2 נחתכים באותה נקודה.", "ישר אחד התחלף, אבל נקודת החיתוך לא זזה. לכן שתי המערכות שקולות, ובשנייה כבר רואים את y."],
+  "through-zero": [throughZero, "מימין שני ישרים דרך הראשית שנפגשים רק בה. משמאל שתי משוואות שמתארות אותו ישר דרך הראשית.", "כל הישרים עוברים דרך האפס, ולכן תמיד יש פתרון. השאלה היא אם הם נפגשים רק שם."],
+  "clock-steps": [clockSteps, "שעון עם המספרים 0 עד 4. מתחילים ב-3, עושים ארבעה צעדים ונוחתים על 2.", "ב-4 צעדים מ-3 עוברים את ה-0 ונוחתים על 2. לכן 7 ו-2 הם אותו מקום בשעון של 5."],
+  "complex-address": [complexAddress, "המספר 3+2i במישור: שלושה צעדים ימינה ושניים למעלה.", "החלק הממשי אומר כמה ללכת ימינה, והחלק המדומה כמה לעלות. שניהם מספרים רגילים."],
+  "mirror-image": [mirrorImage, "המספר 4+3i מעל הציר הממשי והצמוד שלו 4-3i מתחתיו, שניהם במרחק 5 מהראשית.", "הצמוד הוא תמונת המראה מתחת לציר הממשי. המרחק מהראשית, 5, הוא הערך המוחלט של שניהם."]
 };
 
 export const PICTURE_NAMES = Object.keys(PICTURES);

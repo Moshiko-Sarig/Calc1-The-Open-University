@@ -15,7 +15,9 @@ const PLACES = {
   "7.5": "span-line", "8.3": "same-size", "9.4": "same-recipe", "9.5": "matching", "9.9": "undo-shift",
   "10.2": "coordinate-route",
   "3.9": "row-recipe", "3.10": "one-answer", "4.1": "area-factor", "4.2": "one-survivor", "4.3": "row-moves",
-  "10.7": "same-stretch"
+  "10.7": "same-stretch",
+  "שקילות ופעולות אלמנטריות": "same-crossing", "מערכות הומוגניות": "through-zero",
+  "5.2": "clock-steps", "6.3": "complex-address", "6.4": "mirror-image"
 };
 
 test("every picture is placed once, in the section it explains", () => {
@@ -23,7 +25,7 @@ test("every picture is placed once, in the section it explains", () => {
   const placed = {};
   for (const file of notes) {
     for (const [, name] of fs.readFileSync(path.join(vault, file), "utf8").matchAll(/<!-- infi-picture: ([\w-]+) -->/g)) {
-      const number = path.basename(file).match(/^\d+\.\d+/)?.[0];
+      const number = path.basename(file).match(/^\d+\.\d+/)?.[0] || path.basename(file, ".md").normalize("NFC");
       assert.ok(!placed[number], `${number} has one picture`);
       placed[number] = name;
     }
