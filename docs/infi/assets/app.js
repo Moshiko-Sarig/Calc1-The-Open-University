@@ -26,6 +26,49 @@ const SITE_NAME = course.siteName;
 // Progress is per course. Theme and text size are shared, and keep their old keys.
 const storageKey = (name) => `${course.storagePrefix}-${name}`;
 
+// A page's HTML and the search text are files of their own (assets/pages,
+// assets/search.js), so opening one page does not download the whole course.
+const scriptRequests = new Map();
+
+function loadScript(src) {
+  if (!scriptRequests.has(src)) {
+    scriptRequests.set(src, new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = src;
+      script.onload = () => {
+        script.remove();
+        resolve();
+      };
+      script.onerror = () => {
+        script.remove();
+        scriptRequests.delete(src); // the next try asks again
+        reject(new Error(`Failed to load ${src}`));
+      };
+      document.head.append(script);
+    }));
+  }
+  return scriptRequests.get(src);
+}
+
+const isLoaded = (page) => typeof page.html === "string";
+
+function loadPage(page) {
+  if (isLoaded(page)) return Promise.resolve();
+  const src = `./assets/pages/${page.id}.js?v=${page.htmlVersion}`;
+  return loadScript(src).then(() => {
+    const html = window.COURSE_PAGES?.[page.id];
+    if (typeof html !== "string") {
+      scriptRequests.delete(src);
+      throw new Error(`No page in ${src}`);
+    }
+    page.html = html;
+  });
+}
+
+function loadPages(ids) {
+  return Promise.all(ids.map((id) => pages.get(id)).filter(Boolean).map(loadPage));
+}
+
 // The way back to the home page, where the reader picks another course.
 function courseSwitchLink(className) {
   return `<a class="${className}" href="${data.homeHref}" title="כל הקורסים" data-course-switch><span class="course-switch-mark" aria-hidden="true">⇄</span><span class="course-switch-name">כל הקורסים</span></a>`;
@@ -525,16 +568,35 @@ function plainText(value) {
     .trim();
 }
 
-const searchIndex = data.pages.map((page) => {
-  const text = plainText(page.searchText);
-  return {
-    page,
-    text,
-    title: normalize(`${page.navTitle} ${page.title}`),
-    aliases: normalize((page.aliases || []).join(" ")),
-    body: normalize(text)
-  };
-});
+// Titles can be searched at once; the text of the pages joins when the reader
+// first goes to the search box.
+const searchIndex = data.pages.map((page) => ({
+  page,
+  text: "",
+  title: normalize(`${page.navTitle} ${page.title}`),
+  aliases: normalize((page.aliases || []).join(" ")),
+  body: ""
+}));
+let searchState = "idle"; // idle, loading, ready, failed
+
+function fillSearchIndex(texts) {
+  for (const entry of searchIndex) {
+    entry.text = plainText(texts[entry.page.id]);
+    entry.body = normalize(entry.text);
+  }
+  searchState = "ready";
+}
+
+function loadSearch() {
+  if (searchState === "loading" || searchState === "ready") return;
+  searchState = "loading";
+  loadScript(`./assets/search.js?v=${data.searchVersion}`)
+    .then(() => fillSearchIndex(window.COURSE_SEARCH))
+    .catch(() => { searchState = "failed"; })
+    .then(() => {
+      if (document.activeElement === searchInput && searchInput.value) renderSearch();
+    });
+}
 
 function termVariants(term) {
   const variants = [term];
@@ -604,9 +666,12 @@ function renderSearch() {
     closeSearchPanel();
     return;
   }
+  if (searchState === "idle") loadSearch();
   searchResults = runSearch(query);
   activeResult = -1;
-  if (!searchResults.length) {
+  if (!searchResults.length && searchState !== "ready") {
+    searchPanel.innerHTML = `<div class="search-empty" role="presentation">${searchState === "failed" ? "<strong>החיפוש בתוך הדפים לא נטען</strong>בדקו את החיבור ולחצו שוב על שורת החיפוש." : "מחפש…"}</div>`;
+  } else if (!searchResults.length) {
     searchPanel.innerHTML = `<div class="search-empty" role="presentation"><strong>לא נמצאו תוצאות</strong>נסו מילה אחרת, או חפשו לפי מספר משפט, למשל ${escapeHtml(course.searchExample)}.</div>`;
   } else {
     searchPanel.innerHTML =
@@ -626,6 +691,7 @@ function renderSearch() {
   searchPanel.hidden = false;
   searchInput.setAttribute("aria-expanded", "true");
   updateActiveResult();
+  if (searchState === "loading") return;
   searchStatus.textContent = searchResults.length ? `נמצאו ${searchResults.length} תוצאות` : "לא נמצאו תוצאות";
 }
 
@@ -673,6 +739,7 @@ function closeMobileSearch(restoreFocus = true) {
 
 searchInput.addEventListener("input", renderSearch);
 searchInput.addEventListener("focus", () => {
+  loadSearch();
   if (searchInput.value.trim().length >= 2) renderSearch();
 });
 
@@ -768,6 +835,49 @@ function updatePrimaryNav(view) {
   });
 }
 
+// The pages whose HTML a route shows.
+function pagesForRoute(next) {
+  const ids = next.view === "page" ? [next.id] : next.view === "practice" ? window.InfiStudy?.pagesFor(next) || [] : [];
+  return ids.map((id) => pages.get(id)).filter((page) => page && !isLoaded(page));
+}
+
+let routeTurn = 0;
+
+// Loads what the route needs and then draws it. The old view stays until then,
+// and gives way to a spinner only if the wait is long enough to notice.
+function routeWhenLoaded(needed, options) {
+  routeTurn += 1;
+  const turn = routeTurn;
+  const replaceView = (html) => {
+    cleanupView();
+    currentRoute = { view: "" };
+    app.innerHTML = html;
+  };
+  const spinner = setTimeout(() => {
+    if (turn === routeTurn) replaceView(`<section class="loading-state" aria-busy="true" role="status"><span class="spinner" aria-hidden="true"></span><p>טוען את הדף…</p></section>`);
+  }, 300);
+  Promise.all(needed.map(loadPage)).then(
+    () => {
+      clearTimeout(spinner);
+      if (turn === routeTurn) route(options);
+    },
+    () => {
+      clearTimeout(spinner);
+      if (turn !== routeTurn) return;
+      replaceView(`<section class="empty-state" role="alert"><h1>הדף לא נטען</h1><p>בדקו את החיבור לאינטרנט ונסו שוב.</p><button class="button button-primary" type="button" data-retry>נסו שוב</button></section>`);
+      app.querySelector("[data-retry]").addEventListener("click", () => route(options));
+    }
+  );
+}
+
+// Going to a link usually starts with the pointer on it: start loading then.
+for (const type of ["pointerover", "touchstart", "focusin"]) {
+  document.addEventListener(type, (event) => {
+    const id = /^#\/page\/([^/?]+)/.exec(event.target.closest?.('a[href^="#/page/"]')?.getAttribute("href") || "")?.[1];
+    if (id) loadPages([id]).catch(() => {});
+  }, { passive: true });
+}
+
 function route({ initial = false } = {}) {
   const hash = location.hash;
   // Non-route fragments (e.g. the skip link "#main") must not re-render.
@@ -777,6 +887,13 @@ function route({ initial = false } = {}) {
   const samePage = next.view === "page" && currentRoute.view === "page" && next.id === currentRoute.id;
   closeSearchPanel();
   closeDrawer(false);
+
+  const needed = pagesForRoute(next);
+  if (needed.length) {
+    routeWhenLoaded(needed, { initial });
+    return;
+  }
+  routeTurn += 1; // a page still on its way is no longer wanted
 
   if (samePage) {
     currentRoute = next;
@@ -1131,7 +1248,7 @@ const DEMO_GALLERY = [
 function demoGallery() {
   return DEMO_GALLERY.map((item) => {
     const home = data.pages.find(
-      (page) => page.html.includes(`data-demo="${item.name}"`) && !/^שער /.test(page.title) && /^unit-/.test(page.groupId || "")
+      (page) => page.demos.includes(item.name) && !/^שער /.test(page.title) && /^unit-/.test(page.groupId || "")
     );
     if (!home) return null;
     return {
@@ -1542,6 +1659,10 @@ function renderPage(page, section) {
   if (section) scrollToSection(section, false);
   else if (pendingFind) revealMatch(pendingFind);
   pendingFind = "";
+  // The pages before and after this one, once the browser is free.
+  const ahead = () => loadPages([page.nextId, page.prevId]).catch(() => {});
+  if (window.requestIdleCallback) requestIdleCallback(ahead, { timeout: 4000 });
+  else setTimeout(ahead, 1500);
 }
 
 // ---------------------------------------------------------------------------
@@ -2873,6 +2994,7 @@ function parsedPage(page) {
 // The heading of the linked section and the block or two after it: for a
 // theorem that is its statement.
 function sectionPreview(page, slug) {
+  if (!isLoaded(page)) return null;
   const target = parsedPage(page).querySelector(`[id="${CSS.escape(slug)}"]`);
   if (!target) return null;
   // a paragraph or list item that states "**משפט 4.42**: ..." (and the
@@ -2916,6 +3038,11 @@ function showPreview(link) {
   if (!page) return;
   const slug = match[2] ? decodeURIComponent(match[2]) : "";
   if (!slug && page.id === currentRoute.id) return;
+  if (slug && !isLoaded(page)) {
+    previewFor = link;
+    loadPage(page).then(() => previewFor === link && showPreview(link), () => {});
+    return;
+  }
   const section = slug ? sectionPreview(page, slug) : null;
   const group = groups.find((item) => item.id === page.groupId);
   const meta = [groupHeading(group), section ? page.navTitle : page.readMinutes ? `כ-${page.readMinutes} דקות לימוד` : ""]
@@ -2975,6 +3102,7 @@ window.addEventListener("hashchange", hidePreview);
 window.InfiApp = {
   data,
   pages,
+  loadPages,
   groups,
   groupById,
   pageHref,

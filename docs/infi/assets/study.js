@@ -434,7 +434,7 @@
     app().alignSheetGrid();
   }
 
-  function toggleWhy(button, refs, host) {
+  async function toggleWhy(button, refs, host) {
     const open = button.getAttribute("aria-expanded") === "true";
     const existing = button.whyNote;
     if (open && existing) {
@@ -444,6 +444,12 @@
       app().alignSheetGrid();
       return;
     }
+    if (button.disabled) return;
+    button.disabled = true;
+    await app().loadPages(refs.map((ref) => (ref.number ? app().data.statements[ref.number].pageId : ref.pageId))).catch(() => {});
+    button.disabled = false;
+    if (!button.isConnected) return;
+    button.focus({ preventScroll: true });
     const note = whyNote(refs);
     button.whyNote = note;
     button.after(note);
@@ -641,6 +647,7 @@
         unit: pages.get(t.noteId)?.groupId || "",
         kind: "ניסוח",
         front: `<span class="card-number">${esc(t.kind)} ${esc(t.number)}${t.part ? ` ${esc(t.part)}` : ""}</span>${name ? `<span class="card-name">${esc(name)}</span>` : ""}<span class="card-prompt">מה הניסוח המדויק?</span>`,
+        pageId: app().data.statements[t.number]?.pageId,
         back: () => {
           const parts = statementParts(t.number);
           return parts ? parts.map((part) => part.outerHTML).join("") : `<p>${t.statementHtml}</p>`;
@@ -658,6 +665,7 @@
         unit: page.groupId,
         kind: "הגדרה",
         front: `<span class="card-number">הגדרה ${esc(number)}</span><span class="card-name">${esc(name)}</span><span class="card-prompt">מה ההגדרה?</span>`,
+        pageId: st.pageId,
         back: () => (statementParts(number) || []).map((part) => part.outerHTML).join(""),
         href: pageHref(page, st.anchor)
       });
@@ -770,12 +778,15 @@
       actions.querySelector("[data-reveal]").addEventListener("click", reveal);
       actions.querySelector("[data-reveal]").focus();
       queueTypeset([cardBox]);
+      app().loadPages([card.pageId]).catch(() => {});
     }
 
-    function reveal() {
+    async function reveal() {
       if (!session?.card || session.revealed) return;
-      session.revealed = true;
       const card = session.card;
+      await app().loadPages([card.pageId]).catch(() => {});
+      if (session?.card !== card || session.revealed) return;
+      session.revealed = true;
       const back = cardBox.querySelector(".index-card-back");
       back.innerHTML = `${card.back() || "<p>אין ניסוח שמור לכרטיס הזה.</p>"}<p class="index-card-source"><a href="${card.href}">לדף</a></p>`;
       back.querySelectorAll("[id]").forEach((node) => node.removeAttribute("id"));
@@ -957,7 +968,7 @@
       .map((page) => ({
         page,
         name: page.navTitle.replace(/^שאלות ממבחנים\s*[-–]\s*/, ""),
-        count: (page.html.match(/<h[23][^>]*>\s*(?:<[^>]+>\s*)*שאלה/g) || []).length
+        count: page.questionCount
       }));
     return { gateway, sheets };
   }
@@ -1062,6 +1073,12 @@
 
   // ---------------------------------------------------------------------------
 
+  // The pages a practice view reads from: a puzzle needs its proof and statement.
+  function pagesFor(route) {
+    const t = route.id === "proof" && theoremByNumber(route.section);
+    return t ? [t.proofPageId, app().data.statements[t.number]?.pageId].filter(Boolean) : [];
+  }
+
   function render(root, route) {
     if (route.id === "cards") renderCards(root);
     else if (route.id === "proof" && route.section) renderPuzzle(root, route.section);
@@ -1093,5 +1110,5 @@
     </section>`;
   }
 
-  window.InfiStudy = { decorate, render, srsSummary, puzzleProgress, theorems, segmentProof, homeSection };
+  window.InfiStudy = { decorate, render, pagesFor, srsSummary, puzzleProgress, theorems, segmentProof, homeSection };
 })();

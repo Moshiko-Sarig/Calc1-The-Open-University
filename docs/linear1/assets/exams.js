@@ -52,10 +52,10 @@
     return request;
   }
 
-  function loadBeforeRender(root, route, needed) {
+  function loadBeforeRender(root, route, needed, pageIds = []) {
     const hash = location.hash;
     root.innerHTML = '<section class="empty-state" role="status"><p>טוען את הפתרונות…</p></section>';
-    Promise.all(needed.map(loadStudy)).then(() => {
+    Promise.all([...needed.map(loadStudy), app().loadPages(pageIds)]).then(() => {
       if (location.hash === hash) render(root, route);
     }).catch(() => {
       if (location.hash !== hash) return;
@@ -240,7 +240,7 @@
   function pagePracticePool() {
     const out = [];
     for (const page of app().pages?.values?.() || []) {
-      if (!page.html?.includes("data-mc-answer")) continue;
+      if (!page.hasMc || !page.html) continue;
       const doc = document.createElement("template");
       doc.innerHTML = page.html;
       doc.content.querySelectorAll(".page-mc[data-mc-answer]").forEach((box) => {
@@ -820,7 +820,8 @@
     if (course.features.questionArchive && window.LinearArchive) return window.LinearArchive.render(root, route);
     if (course.features.exams && route.id === "practice-mc") {
       const needed = exams().filter((exam) => exam.studyVersion && !exam.studyLoaded && exam.questions.some((q) => q.part === "ב" && q.study));
-      if (needed.length) return loadBeforeRender(root, route, needed);
+      const pageIds = [...app().pages.values()].filter((page) => page.hasMc && !page.html).map((page) => page.id);
+      if (needed.length || pageIds.length) return loadBeforeRender(root, route, needed, pageIds);
     }
     if (course.features.exams && /^q\d+$/.test(route.section || "")) {
       const exam = exams().find((item) => String(item.n) === String(route.id));

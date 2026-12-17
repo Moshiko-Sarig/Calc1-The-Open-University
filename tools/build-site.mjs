@@ -1080,9 +1080,13 @@ function renderIndexHtml() {
     .readFileSync(path.join(webAppDir, "index.html"), "utf8")
     .replace(/^[ \t]*\{\{COURSE_SCRIPTS\}\}\r?\n/m, scripts)
     .replace(/\{\{([A-Z_]+)\}\}/g, (_, name) => tokens[name])
-    // A new URL keeps an older cached app paired with its original full data.
-    .replace('./assets/content.js', './assets/content-fast.js')
-    .replace('./assets/exams.js', './assets/exams.js?v=mc-review-1');
+    .replace("./assets/content.js", "./assets/content-lite.js")
+    // Each file's address carries its version, so after a deploy a browser
+    // never pairs a cached script with newer data.
+    .replace(/"\.\/assets\/([\w-]+\.(?:js|css))"/g, (_, file) => {
+      const source = fs.readFileSync(path.join(outDir, "assets", file), "utf8").replace(/"generatedAt":"[^"]*"/, "");
+      return `"./assets/${file}?v=${hashId(source)}"`;
+    });
 }
 
 function writeRootIndex(html) {
@@ -1105,8 +1109,30 @@ function writeGeneratedContent(payload) {
     studyVersion: studies[i].version,
     questions: exam.questions.map((q) => q.study ? { ...q, study: { available: true } } : q)
   })) };
+  // What the app asks about a page before its HTML has arrived.
+  leanPayload.pages = payload.pages.map((page) => ({
+    ...page,
+    demos: [...new Set(Array.from(page.html.matchAll(/data-demo="([^"]+)"/g), (match) => match[1]))],
+    hasMc: page.html.includes("data-mc-answer"),
+    questionCount: (page.html.match(/<h[23][^>]*>\s*(?:<[^>]+>\s*)*שאלה/g) || []).length
+  }));
+  // The site itself starts from the small index: a page's HTML and the search
+  // text are files of their own, loaded when they are needed. content-fast.js
+  // stays for browsers that still hold an index.html from before the split.
+  const searchScript = `window.COURSE_SEARCH = ${JSON.stringify(Object.fromEntries(payload.pages.map((page) => [page.id, page.searchText])))};\n`;
+  const pageScripts = payload.pages.map((page) => [page.id, `(window.COURSE_PAGES = window.COURSE_PAGES || {})[${JSON.stringify(page.id)}] = ${JSON.stringify(page.html)};\n`]);
+  const pageVersions = new Map(pageScripts.map(([id, script]) => [id, hashId(script)]));
+  const litePayload = {
+    ...leanPayload,
+    searchVersion: hashId(searchScript),
+    pages: leanPayload.pages.map(({ html, searchText, ...page }) => ({ ...page, htmlVersion: pageVersions.get(page.id) }))
+  };
   for (const assetDir of generatedAssetDirs) {
-    fs.mkdirSync(assetDir, { recursive: true });
+    const pagesDir = path.join(assetDir, "pages");
+    fs.mkdirSync(pagesDir, { recursive: true });
+    for (const [id, script] of pageScripts) fs.writeFileSync(path.join(pagesDir, `${id}.js`), script, "utf8");
+    fs.writeFileSync(path.join(assetDir, "search.js"), searchScript, "utf8");
+    fs.writeFileSync(path.join(assetDir, "content-lite.js"), `window.COURSE_DATA = ${JSON.stringify(litePayload)};\n`, "utf8");
     fs.writeFileSync(path.join(assetDir, "content.js"), `window.COURSE_DATA = ${JSON.stringify(payload)};\n`, "utf8");
     fs.writeFileSync(path.join(assetDir, "content-fast.js"), `window.COURSE_DATA = ${JSON.stringify(leanPayload)};\n`, "utf8");
     const studyDir = path.join(assetDir, "exam-studies");
@@ -1488,7 +1514,6 @@ export function buildCourse(nextCourse) {
   fs.rmSync(outDir, { recursive: true, force: true });
   copyStaticApp();
   writeFavicon(outDir, course.favicon);
-  fs.writeFileSync(path.join(outDir, "index.html"), renderIndexHtml(), "utf8");
 
   const pages = collectPages();
   const aliases = buildAliases(pages);
@@ -1607,6 +1632,7 @@ export function buildCourse(nextCourse) {
   };
 
   writeGeneratedContent(payload);
+  fs.writeFileSync(path.join(outDir, "index.html"), renderIndexHtml(), "utf8");
   copyFigures();
   copyExams();
   if (course.archiveDir) {

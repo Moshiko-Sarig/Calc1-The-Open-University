@@ -157,7 +157,7 @@ test("a chapter folder becomes a unit named with the course's own word", () => {
 });
 
 test("only a course that uses the row-reduction engine loads it", () => {
-  assert.match(fs.readFileSync(out("index.html"), "utf8"), /<script defer src="\.\/assets\/linalg\.js"><\/script>/);
+  assert.match(fs.readFileSync(out("index.html"), "utf8"), /<script defer src="\.\/assets\/linalg\.js\?v=[0-9a-f]{10}"><\/script>/);
   assert.doesNotMatch(fs.readFileSync(path.join(root, "docs", "index.html"), "utf8"), /linalg/);
 });
 
