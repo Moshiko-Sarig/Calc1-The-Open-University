@@ -1465,10 +1465,10 @@ function renderPage(page, section) {
     <div class="page-grid">
       <div class="page-rail">
         ${page.id === gateway?.id ? unitNavigation(page) : ""}
-        <aside class="toc" aria-label="בדף הזה" data-toc hidden>
-          <p class="toc-title">בדף הזה</p>
+        <details class="toc" data-toc hidden>
+          <summary>בדף הזה ${icon("chevron")}</summary>
           <nav aria-label="תוכן הדף"><ol data-toc-list></ol></nav>
-        </aside>
+        </details>
       </div>
       <article class="note${page.tags?.includes("calm-page") ? " note-calm" : ""}" aria-labelledby="pageTitle">
         <nav class="breadcrumbs" aria-label="מיקום בקורס"><ol>${crumbs.join("")}</ol></nav>
@@ -2234,6 +2234,19 @@ function decorateHeadings(page) {
   });
 }
 
+// The contents list opens over the page, so it closes like a menu: with a
+// click elsewhere or with Escape.
+document.addEventListener("click", (event) => {
+  const toc = app.querySelector(".toc[open]");
+  if (toc && !toc.contains(event.target)) toc.open = false;
+});
+document.addEventListener("keydown", (event) => {
+  const toc = event.key === "Escape" && app.querySelector(".toc[open]");
+  if (!toc) return;
+  toc.open = false;
+  toc.querySelector("summary").focus();
+});
+
 function buildToc(page) {
   const headings = Array.from(app.querySelectorAll(".prose h2[id], .prose h3[id]"));
   if (headings.filter((h) => h.tagName === "H2").length < 3) return;
@@ -2256,7 +2269,7 @@ function buildToc(page) {
       history.replaceState(null, "", link.getAttribute("href"));
       currentRoute.section = link.dataset.tocTarget;
       scrollToSection(link.dataset.tocTarget, true);
-      app.querySelector("[data-toc-inline]")?.removeAttribute("open");
+      app.querySelectorAll("[data-toc], [data-toc-inline]").forEach((list) => list.removeAttribute("open"));
     });
   });
 

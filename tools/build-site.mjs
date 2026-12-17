@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { COURSES, SITE } from "./courses.mjs";
 import { compareNumbers, NUMBER_KEY_SOURCE, NUMBER_SOURCE, numberFromKey, numberKey } from "./lib/numbers.mjs";
 import { groupParts, pageBlocks, PHONE_SCREEN } from "./lib/parts.mjs";
+import { renderPicture } from "./lib/pictures.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const webAppDir = path.join(root, "web-app");
@@ -428,7 +429,8 @@ function renderMarkdown(body, resolveLink) {
     }
 
     // <!-- infi-demo: name --> places an interactive demo (assets/demos.js).
-    // It is invisible in Obsidian; other one-line HTML comments are dropped.
+    // <!-- infi-picture: name --> places a still picture (tools/lib/pictures.mjs).
+    // Both are invisible in Obsidian; other one-line HTML comments are dropped.
     // <!-- infi-proof: 2.12 --> ... <!-- /infi-proof --> marks the proof of a
     // theorem from the exam list for the study tools (step by step, puzzle).
     const comment = line.trim().match(/^<!--([\s\S]*?)-->$/);
@@ -438,7 +440,9 @@ function renderMarkdown(body, resolveLink) {
       const proof = directive.match(new RegExp(`^infi-proof:\\s*(${NUMBER_SOURCE})\\s*$`));
       // <!-- infi-mc: ג medium --> : the right option, then an optional level.
       const mc = directive.match(/^infi-mc:\s*([א-ת])(?:\s+(easy|medium|hard))?\s*$/);
+      const picture = directive.match(/^infi-picture:\s*([\w-]+)\s*$/);
       if (demo) html.push(renderDemo(demo[1]));
+      else if (picture) placePicture(html, picture[1]);
       else if (mc) html.push(`<div class="page-mc" data-mc-answer="${mc[1]}"${mc[2] ? ` data-mc-level="${mc[2]}"` : ""}></div>`);
       else if (/^infi-calm:\s*(breathe|pass)\s*$/.test(directive)) html.push(`<div class="calm-widget" data-calm="${directive.split(":")[1].trim()}"></div>`);
       else if (proof) {
@@ -910,6 +914,17 @@ function collectFlashcards(page, body, resolver) {
 }
 
 const DEMO_NAMES = new Set(["matrix-columns", "matrix-order", "basis-change", "direct-split", "solution-line", "kernel-image", "sup", "epsilon-n", "nested-intervals", "epsilon-delta", "bisection", "uniform", "secant", "mvt", "row-reduction", "solution-count", "vector-sum", "parametric-line", "reach-target", "rows-columns", "dependence", "basis-coordinates", "matrix-product", "inverse-steps", "linear-map", "zn-table", "complex-multiply", "complex-roots", "landing-target", "compose-maps", "cramer-areas", "residue-spiral", "unit-circle", "radian", "tangent", "compound", "e-slope", "inverse-mirror", "transform", "function-machine"]);
+
+// A picture stands beside the plain text right before it: the paragraphs,
+// lists, formulas and tables since the last heading or box. On a narrow
+// screen it comes after them.
+function placePicture(html, name) {
+  const plain = /^\s*<(?:p|ul|ol|div class="(?:math-display|table-wrap))\b/;
+  let start = html.length;
+  while (start > 0 && plain.test(html[start - 1])) start -= 1;
+  const text = html.splice(start).join("\n");
+  html.push(text ? `<div class="picture-row"><div class="picture-text">${text}</div>${renderPicture(name)}</div>` : renderPicture(name));
+}
 
 function renderDemo(name) {
   if (!DEMO_NAMES.has(name)) throw new Error(`Unknown infi-demo "${name}"`);
